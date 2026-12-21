@@ -1,8 +1,14 @@
+import 'package:firebase_flutter_clean_arch/core/utils/validators.dart';
+import 'package:firebase_flutter_clean_arch/core/widgets/app_logo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../core/router/app_routes.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/app_card.dart';
 import '../providers/auth_notifier.dart';
-import 'register.dart';
+import '../providers/auth_state.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -26,86 +32,127 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
-    ref.read(authNotifierProvider.notifier).signIn(
-          _emailController.text.trim(),
-          _passwordController.text,
-        );
+    ref
+        .read(authNotifierProvider.notifier)
+        .signIn(_emailController.text.trim(), _passwordController.text);
   }
 
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(authNotifierProvider);
+    final isLoading = state is AuthLoading;
+    final t = Theme.of(context).textTheme;
 
-    ref.listen(authNotifierProvider, (prev, next) {
-      if (next.hasError && !next.isLoading) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('${next.error}')));
+    ref.listen(authNotifierProvider, (_, next) {
+      switch (next) {
+        case AuthError(:final message):
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(message)));
+        case EmailNotVerified():
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text("Please verify your email before logging in."),
+              ),
+            );
+        case Authenticated():
+          context.go(AppRoutes.dashboard);
+        default:
+          break;
       }
     });
 
     return Scaffold(
+      backgroundColor: Colors.white,
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                children: [
-                  Text('Welcome back',
-                      style: Theme.of(context).textTheme.headlineMedium),
-                  const SizedBox(height: 32),
-                  TextFormField(
-                    controller: _emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                        labelText: 'Email', border: OutlineInputBorder()),
-                    validator: (v) {
-                      if (v == null || v.trim().isEmpty) return 'Enter your email';
-                      if (!v.contains('@')) return 'Enter a valid email';
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _passwordController,
-                    obscureText: _obscure,
-                    decoration: InputDecoration(
-                      labelText: 'Password',
-                      border: const OutlineInputBorder(),
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                            _obscure ? Icons.visibility : Icons.visibility_off),
-                        onPressed: () => setState(() => _obscure = !_obscure),
-                      ),
-                    ),
-                    validator: (v) => (v == null || v.length < 6)
-                        ? 'Minimum 6 characters'
-                        : null,
-                  ),
-                  const SizedBox(height: 24),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: FilledButton(
-                      onPressed: state.isLoading ? null : _submit,
-                      child: state.isLoading
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Text('Login'),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) =>  RegisterPage()),
-                    ),
-                    child: const Text("Don't have an account? Register"),
-                  ),
-                ],
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 24),
+              const AppLogo(size: 64),
+              const SizedBox(height: 20),
+              Text(
+                'VISUAL ACE SMS',
+                style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
               ),
-            ),
+              const SizedBox(height: 8),
+              Text(
+                'Sign in with your staff credentials to access sales invoicing, masters, and live reporting.',
+                style: t.bodyMedium?.copyWith(color: AppColors.muted),
+              ),
+              const SizedBox(height: 40),
+              AppCard(
+                padding: 20,
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Staff Sign In',
+                        style: t.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      const Text('email'),
+                      const SizedBox(height: 6),
+                      TextFormField(
+                        controller: _emailController,
+                        validator: Validators.email,
+                        decoration: const InputDecoration(
+                          prefixIcon: Icon(Icons.person_outline),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      const Text('Password'),
+                      const SizedBox(height: 6),
+                      TextFormField(
+                        controller: _passwordController,
+                        obscureText: _obscure,
+                        validator: Validators.password,
+                        decoration: InputDecoration(
+                          prefixIcon: const Icon(Icons.lock_outline),
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              _obscure
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                            ),
+                            onPressed: () =>
+                                setState(() => _obscure = !_obscure),
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 8),
+                      FilledButton.icon(
+                        onPressed: isLoading ? null : _submit,
+                        icon: isLoading
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.login),
+                        label: const Text('Sign In to Workspace'),
+                      ),
+                      SizedBox(height: 8),
+                      TextButton(
+                        onPressed: () => context.push(AppRoutes.register),
+                        child: const Text("Don't have an account? Register"),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

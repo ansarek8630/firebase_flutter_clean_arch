@@ -1,37 +1,39 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'auth_provider.dart';
 
-class AuthNotifier extends AsyncNotifier<void> {
+import 'auth_provider.dart';
+import 'auth_state.dart';
+
+class AuthNotifier extends Notifier<AuthState> {
   @override
-  Future<void> build() async {}
+  AuthState build() => const AuthInitial();
 
   Future<void> signIn(String email, String password) async {
-    state = const AsyncLoading();
+    state = const AuthLoading();
     final result = await ref.read(signInProvider)(email, password);
-    state = result.fold(
-      (failure) => AsyncError(failure.message, StackTrace.current),
-      (_) => const AsyncData(null),
+    state = result.fold<AuthState>(
+      (failure) => AuthError(failure.message),
+      (user) => Authenticated(user),
     );
   }
 
   Future<void> signUp(String name, String email, String password) async {
-    state = const AsyncLoading();
+    state = const AuthLoading();
     final result = await ref.read(signUpProvider)(name, email, password);
-    state = result.fold(
-      (failure) => AsyncError(failure.message, StackTrace.current),
-      (_) => const AsyncData(null),
+    state = result.fold<AuthState>(
+      (failure) => AuthError(failure.message),
+      (_) => const RegistrationSuccess(),
     );
   }
 
   Future<void> signOut() async {
-    state = const AsyncLoading();
+    state = const AuthLoading();
     final result = await ref.read(signOutProvider)();
-    state = result.fold(
-      (failure) => AsyncError(failure.message, StackTrace.current),
-      (_) => const AsyncData(null),
+    state = result.fold<AuthState>(
+      (failure) => AuthError(failure.message),
+      (_) => const Unauthenticated(),
     );
   }
-  
 }
 
-final authNotifierProvider = AsyncNotifierProvider<AuthNotifier, void>(AuthNotifier.new);
+final authNotifierProvider =
+    NotifierProvider<AuthNotifier, AuthState>(AuthNotifier.new);
