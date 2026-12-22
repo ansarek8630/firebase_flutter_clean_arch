@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -147,47 +148,88 @@ class DashboardScreen extends ConsumerWidget {
       0.0,
       (m, w) => math.max(m, math.max(w.sales, w.profit)),
     );
-    Widget bar(double v, Color color) => Container(
-      width: 12,
-      height: max == 0 ? 0 : 120 * math.max(v, 0) / max,
-      margin: const EdgeInsets.symmetric(horizontal: 2),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(4),
-      ),
-    );
     return AppCard(
       padding: 16,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _title('Sales trends'),
-          Text(
-            'Blue: sales, green: profit. Tallest bar: ${_money(max)}',
-            style: _small,
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              _chartLegend(AppColors.primary, 'Sales'),
+              const SizedBox(width: 16),
+              _chartLegend(AppColors.profit, 'Profit'),
+            ],
           ),
           const SizedBox(height: 16),
           SizedBox(
-            height: 145,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                for (var i = 0; i < weeks.length; i++)
-                  Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          bar(weeks[i].sales, AppColors.primary),
-                          bar(weeks[i].profit, AppColors.profit),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text('Wk ${i + 1}', style: _small),
-                    ],
+            height: 180,
+            child: BarChart(
+              BarChartData(
+                maxY: max > 0 ? max * 1.15 : 1,
+                barGroups: [
+                  for (var i = 0; i < weeks.length; i++)
+                    BarChartGroupData(
+                      x: i,
+                      barsSpace: 4,
+                      barRods: [
+                        BarChartRodData(
+                          toY: math.max(weeks[i].sales, 0),
+                          color: AppColors.primary,
+                          width: 12,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        BarChartRodData(
+                          toY: math.max(weeks[i].profit, 0),
+                          color: AppColors.profit,
+                          width: 12,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ],
+                    ),
+                ],
+                gridData: const FlGridData(show: false),
+                borderData: FlBorderData(show: false),
+                titlesData: FlTitlesData(
+                  leftTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
                   ),
-              ],
+                  rightTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  topTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      getTitlesWidget: (value, _) {
+                        final week = value.toInt();
+                        if (week < 0 || week >= weeks.length) {
+                          return const SizedBox.shrink();
+                        }
+                        return Text('Wk ${week + 1}', style: _small);
+                      },
+                    ),
+                  ),
+                ),
+                barTouchData: BarTouchData(
+                  touchTooltipData: BarTouchTooltipData(
+                    getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                      final label = rodIndex == 0 ? 'Sales' : 'Profit';
+                      return BarTooltipItem(
+                        '$label · Wk ${group.x + 1}: ${_money(rod.toY)}',
+                        const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 12,
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
             ),
           ),
         ],
@@ -195,8 +237,17 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
+  Widget _chartLegend(Color color, String label) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(Icons.circle, size: 9, color: color),
+      const SizedBox(width: 6),
+      Text(label, style: _small),
+    ],
+  );
+
   Widget _categories(BuildContext context, Map<String, double> data) {
-    final entries = data.entries.toList()
+    final entries = data.entries.where((entry) => entry.value > 0).toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     final total = entries.fold(0.0, (sum, e) => sum + e.value);
     return AppCard(
@@ -215,13 +266,28 @@ class DashboardScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           if (total == 0)
-            const Text('No invoices this month yet.', style: _small)
+            const Text('No positive sales by category yet.', style: _small)
           else
             Row(
               children: [
-                CustomPaint(
-                  size: const Size.square(100),
-                  painter: _Donut([for (final e in entries) e.value / total]),
+                SizedBox(
+                  width: 120,
+                  height: 120,
+                  child: PieChart(
+                    PieChartData(
+                      sectionsSpace: 2,
+                      centerSpaceRadius: 24,
+                      sections: [
+                        for (var i = 0; i < entries.length; i++)
+                          PieChartSectionData(
+                            value: entries[i].value,
+                            color: _palette[i % _palette.length],
+                            radius: 44,
+                            showTitle: false,
+                          ),
+                      ],
+                    ),
+                  ),
                 ),
                 const SizedBox(width: 24),
                 Expanded(
@@ -254,31 +320,4 @@ class DashboardScreen extends ConsumerWidget {
       ),
     );
   }
-}
-
-class _Donut extends CustomPainter {
-  _Donut(this.shares);
-  final List<double> shares;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    var start = -math.pi / 2;
-    for (var i = 0; i < shares.length; i++) {
-      final sweep = shares[i] * 2 * math.pi;
-      canvas.drawArc(
-        (Offset.zero & size).deflate(8),
-        start,
-        sweep,
-        false,
-        Paint()
-          ..color = _palette[i % _palette.length]
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 16,
-      );
-      start += sweep;
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Donut old) => true;
 }
