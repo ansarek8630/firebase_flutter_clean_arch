@@ -1,16 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/invoice.dart';
 
-TextStyle monoStyle({double size = 12, FontWeight weight = FontWeight.w600}) {
-  return TextStyle(
-    fontFamily: 'monospace',
-    fontSize: size,
-    fontWeight: weight,
-    fontFeatures: const [FontFeature.tabularFigures()],
-  );
-}
+
 
 class LineItemRow extends StatelessWidget {
   final InvoiceLine line;
@@ -54,7 +48,7 @@ class LineItemRow extends StatelessWidget {
                         ? Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(line.itemCode, style: monoStyle()),
+                              Text(line.itemCode, style: AppTheme.mono()),
                               Text(
                                 line.description,
                                 maxLines: 1,
@@ -134,7 +128,7 @@ class LineItemRow extends StatelessWidget {
                         fit: BoxFit.scaleDown,
                         child: Text(
                           money(line.amount),
-                          style: monoStyle(size: 14, weight: FontWeight.w700),
+                          style: AppTheme.mono(),
                         ),
                       ),
                     ],
@@ -173,7 +167,7 @@ class _NumberField extends StatelessWidget {
       initialValue: initial,
       readOnly: !editing,
       textAlign: TextAlign.right,
-      style: monoStyle(size: 13, weight: FontWeight.w700),
+      style: AppTheme.mono(),
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
       decoration: InputDecoration(

@@ -64,4 +64,12 @@ class AppTheme {
       ),
     );
   }
+  TextStyle monoStyle({double size = 12, FontWeight weight = FontWeight.w600}) {
+  return TextStyle(
+    fontFamily: 'monospace',
+    fontSize: size,
+    fontWeight: weight,
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
+}
 }
