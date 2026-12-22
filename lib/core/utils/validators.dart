@@ -22,3 +22,13 @@ class Validators {
     return null;
   }
 }
+
+String? notEmpty(String? v) => (v ?? '').trim().isEmpty ? 'Required' : null;
+
+String? validCode(String? v) =>
+    notEmpty(v) ?? (v!.contains('/') ? 'No "/" allowed' : null);
+
+String? validAmount(String? v) {
+  final n = double.tryParse((v ?? '').trim());
+  return n == null || !n.isFinite || n < 0 ? 'Invalid amount' : null;
+}
