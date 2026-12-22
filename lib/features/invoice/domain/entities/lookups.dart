@@ -20,14 +20,16 @@ class ItemLookup extends Equatable {
   final String description;
   final String unit;
   final double salesPrice;
+  final double cost;
 
   const ItemLookup({
     required this.code,
     required this.description,
     required this.unit,
     required this.salesPrice,
+    this.cost = 0,
   });
 
   @override
-  List<Object?> get props => [code, description, unit, salesPrice];
+  List<Object?> get props => [code, description, unit, salesPrice, cost];
 }

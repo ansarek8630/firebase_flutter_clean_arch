@@ -17,13 +17,13 @@ class InvoiceModel extends Invoice {
   });
 
   factory InvoiceModel.fromInvoice(Invoice i) => InvoiceModel(
-        type: i.type,
-        number: i.number,
-        date: i.date,
-        customerCode: i.customerCode,
-        description: i.description,
-        lines: i.lines,
-      );
+    type: i.type,
+    number: i.number,
+    date: i.date,
+    customerCode: i.customerCode,
+    description: i.description,
+    lines: i.lines,
+  );
 
   /// [details] must already be sorted by line number.
   factory InvoiceModel.fromFirestore(
@@ -43,34 +43,35 @@ class InvoiceModel extends Invoice {
             itemCode: _text(details[i]['itemCode']),
             qty: _num(details[i]['qty']),
             price: _num(details[i]['price']),
+            cost: _num(details[i]['cost']),
           ),
       ],
     );
   }
 
   static Map<String, dynamic> headerMap(Invoice i) => {
-        'invoiceType': i.type,
-        'invoiceNumber': i.number,
-        'date': Timestamp.fromDate(i.date),
-        'customerCode': i.customerCode,
-        'description': i.description,
-        'total': i.total,
-      };
+    'invoiceType': i.type,
+    'invoiceNumber': i.number,
+    'date': Timestamp.fromDate(i.date),
+    'customerCode': i.customerCode,
+    'description': i.description,
+    'total': i.total,
+  };
 
   static Map<String, dynamic> detailMap(
     Invoice i,
     InvoiceLine line,
     int lineNo,
-  ) =>
-      {
-        'invoiceType': i.type,
-        'invoiceNumber': i.number,
-        'lineNo': lineNo,
-        'itemCode': line.itemCode,
-        'qty': line.qty,
-        'price': line.price,
-        'amount': line.amount,
-      };
+  ) => {
+    'invoiceType': i.type,
+    'invoiceNumber': i.number,
+    'lineNo': lineNo,
+    'itemCode': line.itemCode,
+    'qty': line.qty,
+    'price': line.price,
+    'cost': line.cost,
+    'amount': line.amount,
+  };
 }
 
 class InvoiceSummaryModel extends InvoiceSummary {
@@ -101,12 +102,14 @@ class CustomerLookupModel extends CustomerLookup {
     required super.category,
   });
 
-  factory CustomerLookupModel.fromMap(Map<String, dynamic> map) =>
-      CustomerLookupModel(
-        code: _text(map['code']),
-        name: _text(map['name']),
-        category: _text(map['category']),
-      );
+  factory CustomerLookupModel.fromMap(
+    Map<String, dynamic> map, [
+    String? documentCode,
+  ]) => CustomerLookupModel(
+    code: map['code'] == null ? (documentCode ?? '') : _text(map['code']),
+    name: _text(map['name']),
+    category: _text(map['category']),
+  );
 }
 
 class ItemLookupModel extends ItemLookup {
@@ -115,12 +118,17 @@ class ItemLookupModel extends ItemLookup {
     required super.description,
     required super.unit,
     required super.salesPrice,
+    required super.cost,
   });
 
-  factory ItemLookupModel.fromMap(Map<String, dynamic> map) => ItemLookupModel(
-        code: _text(map['code']),
-        description: _text(map['description']),
-        unit: _text(map['unit']),
-        salesPrice: _num(map['salesPrice']),
-      );
+  factory ItemLookupModel.fromMap(
+    Map<String, dynamic> map, [
+    String? documentCode,
+  ]) => ItemLookupModel(
+    code: map['code'] == null ? (documentCode ?? '') : _text(map['code']),
+    description: _text(map['description']),
+    unit: _text(map['unit']),
+    salesPrice: _num(map['price'] ?? map['salesPrice']),
+    cost: _num(map['cost']),
+  );
 }

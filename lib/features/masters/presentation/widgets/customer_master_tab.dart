@@ -55,9 +55,8 @@ class _CustomerMasterTabState extends ConsumerState<CustomerMasterTab>
       email: _email.text.trim(),
     );
     run(
-      () => ref
-          .read(customerRepositoryProvider)
-          .save(customer, isNew: editingCode == null),
+      () =>
+          ref.read(saveCustomerProvider)(customer, isNew: editingCode == null),
       'Customer ${customer.name} saved',
       _fill,
     );
@@ -67,7 +66,7 @@ class _CustomerMasterTabState extends ConsumerState<CustomerMasterTab>
     final code = editingCode!;
     if (!await confirmDelete(code) || !mounted) return;
     run(
-      () => ref.read(customerRepositoryProvider).delete(code),
+      () => ref.read(deleteCustomerProvider)(code),
       'Customer $code deleted',
       _fill,
     );

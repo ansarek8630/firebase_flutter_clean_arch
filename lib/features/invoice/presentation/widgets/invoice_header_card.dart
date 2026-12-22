@@ -3,7 +3,6 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/labeled_field.dart';
 import '../../domain/entities/invoice.dart';
-import 'line_item_row.dart';
 
 class InvoiceHeaderCard extends StatelessWidget {
   final Invoice invoice;

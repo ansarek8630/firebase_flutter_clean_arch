@@ -1,9 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
+import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_logo.dart';
+
+const _months = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
 
 class MainShell extends ConsumerWidget {
   const MainShell({super.key, required this.shell});
@@ -11,7 +26,8 @@ class MainShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final month = DateFormat('MMM yyyy').format(DateTime.now());
+    final now = DateTime.now();
+    final month = '${_months[now.month - 1]} ${now.year}';
     final titles = [
       ('Dashboard', '$month · Live Summary'),
       ('Sales Invoice', 'Invoice entry'),
@@ -45,6 +61,13 @@ class MainShell extends ConsumerWidget {
             ),
           ],
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Profile',
+            onPressed: () => context.push(AppRoutes.profile),
+            icon: const Icon(Icons.account_circle_outlined),
+          ),
+        ],
       ),
       body: shell,
       bottomNavigationBar: NavigationBar(

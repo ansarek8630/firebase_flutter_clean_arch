@@ -91,7 +91,7 @@ class _SplashPageState extends ConsumerState<SplashPage> {
               TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0, end: 1),
                 duration: const Duration(seconds: 2),
-                builder: (_, v, __) => AppCard(
+                builder: (_, v, _) => AppCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

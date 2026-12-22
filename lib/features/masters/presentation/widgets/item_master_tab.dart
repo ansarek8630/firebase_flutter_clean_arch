@@ -78,9 +78,7 @@ class _ItemMasterTabState extends ConsumerState<ItemMasterTab> with MasterForm {
       photo: _photo,
     );
     run(
-      () => ref
-          .read(itemRepositoryProvider)
-          .save(item, isNew: editingCode == null),
+      () => ref.read(saveItemProvider)(item, isNew: editingCode == null),
       'Item ${item.code} saved',
       _fill,
     );
@@ -89,11 +87,7 @@ class _ItemMasterTabState extends ConsumerState<ItemMasterTab> with MasterForm {
   Future<void> _delete() async {
     final code = editingCode!;
     if (!await confirmDelete(code) || !mounted) return;
-    run(
-      () => ref.read(itemRepositoryProvider).delete(code),
-      'Item $code deleted',
-      _fill,
-    );
+    run(() => ref.read(deleteItemProvider)(code), 'Item $code deleted', _fill);
   }
 
   Widget _field(

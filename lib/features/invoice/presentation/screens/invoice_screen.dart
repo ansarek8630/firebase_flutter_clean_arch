@@ -117,7 +117,10 @@ class _InvoiceScreenState extends ConsumerState<InvoiceScreen> {
     final summaries = summariesAsync.value ?? const <InvoiceSummary>[];
     final index = summaries.indexWhere((s) => s.key == editor.saved?.key);
     final canNavigate =
-        !editor.isEditing && !editor.busy && summaries.isNotEmpty;
+        !editor.isEditing &&
+        !editor.busy &&
+        summaries.isNotEmpty &&
+        editor.saved != null;
 
     return Scaffold(
       body: SafeArea(
@@ -154,8 +157,9 @@ class _InvoiceScreenState extends ConsumerState<InvoiceScreen> {
                 summariesAsync: summariesAsync,
                 customers: customers,
                 items: items,
-                position:
-                    index < 0 ? null : '${index + 1} of ${summaries.length}',
+                position: index < 0
+                    ? null
+                    : '${index + 1} of ${summaries.length}',
               ),
             ),
             InvoiceUpdateBar(

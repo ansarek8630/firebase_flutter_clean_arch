@@ -1,30 +1,85 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:firebase_flutter_clean_arch/main.dart';
+import 'package:firebase_flutter_clean_arch/features/dashboard/domain/dashboard.dart';
+import 'package:firebase_flutter_clean_arch/features/report/domain/usecases/generate_sales_report.dart';
+import 'package:firebase_flutter_clean_arch/features/sales/domain/entities/sales_invoice.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  final sales = [
+    SalesInvoice(
+      date: DateTime(2026, 3, 2),
+      customerCode: 'C1',
+      customerName: 'Customer One',
+      customerCategory: 'Wholesale',
+      lines: const [
+        SalesLine(
+          itemCode: 'A',
+          description: 'Item A',
+          unit: 'PCS',
+          brand: 'Brand A',
+          qty: 2,
+          price: 10,
+          cost: 6,
+        ),
+      ],
+    ),
+    SalesInvoice(
+      date: DateTime(2026, 3, 3),
+      customerCode: 'C2',
+      customerName: 'Customer Two',
+      customerCategory: 'Wholesale',
+      lines: const [
+        SalesLine(
+          itemCode: 'A',
+          description: 'Item A',
+          unit: 'PCS',
+          brand: 'Brand A',
+          qty: 1,
+          price: 12,
+          cost: 7,
+        ),
+      ],
+    ),
+    SalesInvoice(
+      date: DateTime(2026, 4, 1),
+      customerCode: 'C1',
+      customerName: 'Customer One',
+      customerCategory: 'Wholesale',
+      lines: const [
+        SalesLine(
+          itemCode: 'A',
+          description: 'Item A',
+          unit: 'PCS',
+          brand: 'Brand A',
+          qty: 100,
+          price: 10,
+          cost: 6,
+        ),
+      ],
+    ),
+  ];
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  test('report aggregates invoice rows and excludes outside the period', () {
+    final report = const GenerateSalesReport()(
+      sales,
+      from: DateTime(2026, 3),
+      until: DateTime(2026, 4),
+      groupBy: 'Category',
+    );
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    expect(report.groups, hasLength(1));
+    expect(report.groups.single.title, 'Wholesale');
+    expect(report.groups.single.sales, 32);
+    expect(report.groups.single.grossProfit, 13);
+    expect(report.groups.single.items.single.quantity, 3);
+    expect(report.groups.single.items.single.sales, 32);
+  });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  test('dashboard summarizes month-to-date sales and historic cost', () {
+    final summary = summarize(sales, DateTime(2026, 3, 3));
+
+    expect(summary.sales, 32);
+    expect(summary.profit, 13);
+    expect(summary.topItem?.qty, 3);
   });
 }

@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/invoice.dart';
 import '../../domain/entities/lookups.dart';
-import '../../domain/repository/invoice_repository.dart';
 import 'invoice_provider.dart';
 
 enum InvoiceMode { view, add, edit }
@@ -53,8 +52,15 @@ class InvoiceEditorState extends Equatable {
   }
 
   @override
-  List<Object?> get props =>
-      [mode, invoice, saved, busy, revision, error, notice];
+  List<Object?> get props => [
+    mode,
+    invoice,
+    saved,
+    busy,
+    revision,
+    error,
+    notice,
+  ];
 }
 
 class InvoiceEditorNotifier extends Notifier<InvoiceEditorState> {
@@ -62,8 +68,6 @@ class InvoiceEditorNotifier extends Notifier<InvoiceEditorState> {
 
   @override
   InvoiceEditorState build() => const InvoiceEditorState();
-
-  InvoiceRepository get _repo => ref.read(invoiceRepositoryProvider);
 
   List<InvoiceSummary> get _summaries =>
       ref.read(invoiceSummariesProvider).value ?? const <InvoiceSummary>[];
@@ -75,7 +79,6 @@ class InvoiceEditorNotifier extends Notifier<InvoiceEditorState> {
 
   void clearMessages() => state = state.copyWith(error: null, notice: null);
 
-
   Future<void> ensureLoaded() async {
     if (state.busy || state.isEditing) return;
     if (state.invoice != null || state.saved != null) return;
@@ -86,7 +89,10 @@ class InvoiceEditorNotifier extends Notifier<InvoiceEditorState> {
   Future<void> _load(InvoiceSummary summary) async {
     state = state.copyWith(busy: true);
 
-    final result = await _repo.getInvoice(summary.type, summary.number);
+    final result = await ref.read(getInvoiceProvider)(
+      summary.type,
+      summary.number,
+    );
     final error = result.fold<String?>((f) => f.message, (_) => null);
     if (error != null) {
       _fail(error);
@@ -119,11 +125,12 @@ class InvoiceEditorNotifier extends Notifier<InvoiceEditorState> {
     }
   }
 
-
   bool _canNavigate() {
     if (state.busy) return false;
     if (state.isEditing) {
-      state = state.copyWith(notice: 'Save or cancel the current changes first');
+      state = state.copyWith(
+        notice: 'Save or cancel the current changes first',
+      );
       return false;
     }
     return true;
@@ -139,7 +146,9 @@ class InvoiceEditorNotifier extends Notifier<InvoiceEditorState> {
     if (!_canNavigate()) return;
     final list = _summaries;
     if (list.isEmpty) return;
-    final i = target < 0 ? 0 : (target >= list.length ? list.length - 1 : target);
+    final i = target < 0
+        ? 0
+        : (target >= list.length ? list.length - 1 : target);
     await _load(list[i]);
   }
 
@@ -153,13 +162,12 @@ class InvoiceEditorNotifier extends Notifier<InvoiceEditorState> {
     await _load(summary);
   }
 
-
   Future<void> startAdd() async {
     if (state.busy || state.isEditing) return;
     state = state.copyWith(busy: true);
 
     final now = DateTime.now();
-    final result = await _repo.getNextInvoiceNumber(now.year);
+    final result = await ref.read(getNextInvoiceNumberProvider)(now.year);
     final error = result.fold<String?>((f) => f.message, (_) => null);
     if (error != null) {
       _fail(error);
@@ -188,14 +196,22 @@ class InvoiceEditorNotifier extends Notifier<InvoiceEditorState> {
     state = state.copyWith(mode: InvoiceMode.edit);
   }
 
-  void cancel() {
+  Future<void> cancel() async {
     if (!state.isEditing || state.busy) return;
+    final previousMode = state.mode;
+    final previousInvoice = state.saved;
     state = state.copyWith(
       mode: InvoiceMode.view,
-      invoice: state.saved,
+      invoice: previousInvoice,
       revision: state.revision + 1,
       notice: 'Changes discarded',
     );
+
+    if (previousMode == InvoiceMode.add &&
+        previousInvoice == null &&
+        _summaries.isNotEmpty) {
+      await _load(_summaries.last);
+    }
   }
 
   Future<void> save() async {
@@ -209,7 +225,7 @@ class InvoiceEditorNotifier extends Notifier<InvoiceEditorState> {
     }
 
     state = state.copyWith(busy: true);
-    final result = await _repo.saveInvoice(
+    final result = await ref.read(saveInvoiceProvider)(
       invoice,
       original: state.mode == InvoiceMode.edit ? state.saved : null,
     );
@@ -247,7 +263,7 @@ class InvoiceEditorNotifier extends Notifier<InvoiceEditorState> {
     }
 
     state = state.copyWith(busy: true);
-    final result = await _repo.deleteInvoice(current);
+    final result = await ref.read(deleteInvoiceProvider)(current);
     final error = result.fold<String?>((f) => f.message, (_) => null);
     if (error != null) {
       _fail(error);
@@ -265,18 +281,21 @@ class InvoiceEditorNotifier extends Notifier<InvoiceEditorState> {
   }
 
   String? _validate(Invoice i) {
-    if (i.customerCode.isEmpty) return 'Select a customer';
+    if (i.customerCode.trim().isEmpty) return 'Select a customer';
     if (i.description.trim().isEmpty) return 'Enter the invoice description';
     if (i.lines.isEmpty) return 'Add at least one line item';
     for (var n = 0; n < i.lines.length; n++) {
       final l = i.lines[n];
       if (l.itemCode.isEmpty) return 'Row ${n + 1}: select an item';
-      if (l.qty <= 0) return 'Row ${n + 1}: quantity must be greater than 0';
-      if (l.price < 0) return 'Row ${n + 1}: price cannot be negative';
+      if (!l.qty.isFinite || l.qty <= 0) {
+        return 'Row ${n + 1}: quantity must be greater than 0';
+      }
+      if (!l.price.isFinite || l.price < 0) {
+        return 'Row ${n + 1}: price cannot be negative';
+      }
     }
     return null;
   }
-
 
   void _update(Invoice Function(Invoice) change) {
     final invoice = state.invoice;
@@ -300,36 +319,42 @@ class InvoiceEditorNotifier extends Notifier<InvoiceEditorState> {
       _update((i) => i.copyWith(description: value));
 
   void addRow() => _update(
-        (i) => i.copyWith(lines: [...i.lines, InvoiceLine(id: _newLineId())]),
-      );
+    (i) => i.copyWith(
+      lines: [
+        ...i.lines,
+        InvoiceLine(id: _newLineId()),
+      ],
+    ),
+  );
 
   void removeRow(String id) => _update(
-        (i) => i.copyWith(lines: i.lines.where((l) => l.id != id).toList()),
-      );
+    (i) => i.copyWith(lines: i.lines.where((l) => l.id != id).toList()),
+  );
 
   /// Picking an item fills description, unit and default price from the master.
   void pickItem(String lineId, ItemLookup item) => _updateLine(
-        lineId,
-        (l) => l.copyWith(
-          itemCode: item.code,
-          description: item.description,
-          unit: item.unit,
-          price: item.salesPrice,
-        ),
-      );
+    lineId,
+    (l) => l.copyWith(
+      itemCode: item.code,
+      description: item.description,
+      unit: item.unit,
+      price: item.salesPrice,
+      cost: item.cost,
+    ),
+  );
 
   void setQty(String lineId, String text) => _updateLine(
-        lineId,
-        (l) => l.copyWith(qty: double.tryParse(text.trim()) ?? 0),
-      );
+    lineId,
+    (l) => l.copyWith(qty: double.tryParse(text.trim()) ?? 0),
+  );
 
   void setPrice(String lineId, String text) => _updateLine(
-        lineId,
-        (l) => l.copyWith(price: double.tryParse(text.trim()) ?? 0),
-      );
+    lineId,
+    (l) => l.copyWith(price: double.tryParse(text.trim()) ?? 0),
+  );
 }
 
 final invoiceEditorProvider =
     NotifierProvider<InvoiceEditorNotifier, InvoiceEditorState>(
-  InvoiceEditorNotifier.new,
-);
+      InvoiceEditorNotifier.new,
+    );

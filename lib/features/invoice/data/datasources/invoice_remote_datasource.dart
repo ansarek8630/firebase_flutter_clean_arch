@@ -36,7 +36,9 @@ class InvoiceRemoteDataSourceImpl implements InvoiceRemoteDataSource {
         .get();
     final docs = [...snap.docs];
     docs.sort((a, b) {
-      final byLine = _int(a.data()['lineNo']).compareTo(_int(b.data()['lineNo']));
+      final byLine = _int(
+        a.data()['lineNo'],
+      ).compareTo(_int(b.data()['lineNo']));
       return byLine != 0 ? byLine : a.id.compareTo(b.id);
     });
     return docs;
@@ -58,13 +60,12 @@ class InvoiceRemoteDataSourceImpl implements InvoiceRemoteDataSource {
   Stream<List<InvoiceSummaryModel>> watchInvoices() async* {
     try {
       await for (final snap in _headers.snapshots()) {
-        final list = snap.docs
-            .map((d) => InvoiceSummaryModel.fromMap(d.data()))
-            .toList()
-          ..sort((a, b) {
-            final byDate = a.date.compareTo(b.date);
-            return byDate != 0 ? byDate : a.number.compareTo(b.number);
-          });
+        final list =
+            snap.docs.map((d) => InvoiceSummaryModel.fromMap(d.data())).toList()
+              ..sort((a, b) {
+                final byDate = a.date.compareTo(b.date);
+                return byDate != 0 ? byDate : a.number.compareTo(b.number);
+              });
         yield list;
       }
     } on FirebaseException catch (e) {
@@ -75,11 +76,13 @@ class InvoiceRemoteDataSourceImpl implements InvoiceRemoteDataSource {
   @override
   Stream<List<CustomerLookupModel>> watchCustomers() async* {
     try {
-      await for (final snap in firestore.collection('customer-master').snapshots()) {
-        final list = snap.docs
-            .map((d) => CustomerLookupModel.fromMap(d.data()))
-            .toList()
-          ..sort((a, b) => a.name.compareTo(b.name));
+      await for (final snap
+          in firestore.collection('customer-master').snapshots()) {
+        final list =
+            snap.docs
+                .map((d) => CustomerLookupModel.fromMap(d.data(), d.id))
+                .toList()
+              ..sort((a, b) => a.name.compareTo(b.name));
         yield list;
       }
     } on FirebaseException catch (e) {
@@ -90,11 +93,13 @@ class InvoiceRemoteDataSourceImpl implements InvoiceRemoteDataSource {
   @override
   Stream<List<ItemLookupModel>> watchItems() async* {
     try {
-      await for (final snap in firestore.collection('item-master').snapshots()) {
-        final list = snap.docs
-            .map((d) => ItemLookupModel.fromMap(d.data()))
-            .toList()
-          ..sort((a, b) => a.code.compareTo(b.code));
+      await for (final snap
+          in firestore.collection('item-master').snapshots()) {
+        final list =
+            snap.docs
+                .map((d) => ItemLookupModel.fromMap(d.data(), d.id))
+                .toList()
+              ..sort((a, b) => a.code.compareTo(b.code));
         yield list;
       }
     } on FirebaseException catch (e) {
@@ -113,10 +118,9 @@ class InvoiceRemoteDataSourceImpl implements InvoiceRemoteDataSource {
       if (headerSnap.docs.isEmpty) throw ServerException('Invoice not found');
 
       final docs = await _detailDocs(type, number);
-      return InvoiceModel.fromFirestore(
-        headerSnap.docs.first.data(),
-        [for (final d in docs) d.data()],
-      );
+      return InvoiceModel.fromFirestore(headerSnap.docs.first.data(), [
+        for (final d in docs) d.data(),
+      ]);
     } on FirebaseException catch (e) {
       throw ServerException(e.message ?? 'Failed to load invoice');
     }

@@ -1,22 +1,4 @@
-class InvoiceLine {
-  const InvoiceLine({required this.itemCode, required this.description,
-      required this.qty, required this.price, required this.cost});
-  final String itemCode, description;
-  final double qty, price, cost;
-  double get revenue => qty * price;
-  double get profit => qty * (price - cost);
-}
-
-class Invoice {
-  const Invoice({required this.date, required this.customerCategory, required this.lines});
-  final DateTime date;
-  final String customerCategory;
-  final List<InvoiceLine> lines;
-}
-
-abstract class InvoiceRepository {
-  Stream<List<Invoice>> watchSince(DateTime from);
-}
+import '../../sales/domain/entities/sales_invoice.dart';
 
 class TopItem {
   TopItem(this.code, this.name);
@@ -38,7 +20,7 @@ class DashboardSummary {
 }
 
 /// Month-to-date figures. Pure Dart, so it can be unit tested.
-DashboardSummary summarize(List<Invoice> invoices, DateTime now) {
+DashboardSummary summarize(List<SalesInvoice> invoices, DateTime now) {
   final s = DashboardSummary();
   final items = <String, TopItem>{};
   var previous = 0.0;
@@ -47,13 +29,19 @@ DashboardSummary summarize(List<Invoice> invoices, DateTime now) {
   for (final invoice in invoices) {
     final d = invoice.date;
     final total = invoice.lines.fold(0.0, (sum, l) => sum + l.revenue);
-    if (d.year == lastMonth.year && d.month == lastMonth.month && d.day <= now.day) {
+    if (d.year == lastMonth.year &&
+        d.month == lastMonth.month &&
+        d.day <= now.day) {
       previous += total;
     }
     if (d.year != now.year || d.month != now.month || d.day > now.day) continue;
 
     final week = s.weeks[((d.day - 1) ~/ 7).clamp(0, 3)];
-    s.categories.update(invoice.customerCategory, (v) => v + total, ifAbsent: () => total);
+    s.categories.update(
+      invoice.customerCategory,
+      (v) => v + total,
+      ifAbsent: () => total,
+    );
     for (final l in invoice.lines) {
       s.sales += l.revenue;
       s.profit += l.profit;

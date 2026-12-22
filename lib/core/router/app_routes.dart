@@ -6,9 +6,9 @@ class AppRoutes {
   static const invoice = '/invoice';
   static const masters = '/masters';
   static const report = '/report';
+  static const profile = '/profile';
   static const placeHolder = '/place-holder';
 
-  // child of /profile, so no leading slash
   static const editProfile = 'edit-profile';
   static const editProfileName = 'edit-profile';
 }

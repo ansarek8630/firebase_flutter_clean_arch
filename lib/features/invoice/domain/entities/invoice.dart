@@ -10,6 +10,7 @@ class InvoiceLine extends Equatable {
   final String unit;
   final double qty;
   final double price;
+  final double cost;
 
   const InvoiceLine({
     required this.id,
@@ -18,6 +19,7 @@ class InvoiceLine extends Equatable {
     this.unit = '',
     this.qty = 1,
     this.price = 0,
+    this.cost = 0,
   });
 
   double get amount => qty * price;
@@ -28,6 +30,7 @@ class InvoiceLine extends Equatable {
     String? unit,
     double? qty,
     double? price,
+    double? cost,
   }) {
     return InvoiceLine(
       id: id,
@@ -36,11 +39,20 @@ class InvoiceLine extends Equatable {
       unit: unit ?? this.unit,
       qty: qty ?? this.qty,
       price: price ?? this.price,
+      cost: cost ?? this.cost,
     );
   }
 
   @override
-  List<Object?> get props => [id, itemCode, description, unit, qty, price];
+  List<Object?> get props => [
+    id,
+    itemCode,
+    description,
+    unit,
+    qty,
+    price,
+    cost,
+  ];
 }
 
 class Invoice extends Equatable {
@@ -83,8 +95,14 @@ class Invoice extends Equatable {
   }
 
   @override
-  List<Object?> get props =>
-      [type, number, date, customerCode, description, lines];
+  List<Object?> get props => [
+    type,
+    number,
+    date,
+    customerCode,
+    description,
+    lines,
+  ];
 }
 
 /// Header-only view used for navigation and the lookup list.
@@ -108,6 +126,12 @@ class InvoiceSummary extends Equatable {
   String get key => '$type-$number';
 
   @override
-  List<Object?> get props =>
-      [type, number, date, customerCode, description, total];
+  List<Object?> get props => [
+    type,
+    number,
+    date,
+    customerCode,
+    description,
+    total,
+  ];
 }

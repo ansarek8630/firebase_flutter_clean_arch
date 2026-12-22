@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../sales/presentation/providers/sales_providers.dart';
+import '../../domain/entities/sales_report.dart';
+import '../../domain/usecases/generate_sales_report.dart';
 
 class ReportScreen extends ConsumerStatefulWidget {
   const ReportScreen({super.key});
@@ -12,58 +15,84 @@ class ReportScreen extends ConsumerStatefulWidget {
 }
 
 class _ReportPageState extends ConsumerState<ReportScreen> {
-  String _groupBy = 'Customer'; // Customer | Category | Brand
-  String _period = 'Dec 2026 (MTD)';
+  String _groupBy = 'Customer';
+  String _period = 'mtd';
   String _searchQuery = '';
 
   static const List<String> _groupOptions = ['Customer', 'Category', 'Brand'];
 
-  static const List<String> _periods = [
-    'Dec 2026 (MTD)',
-    'Nov 2026',
-    'Q4 2026',
-    'YTD 2026',
-  ];
+  List<_ReportPeriod> _periods(DateTime now) {
+    final today = DateTime(now.year, now.month, now.day);
+    final currentMonth = DateTime(now.year, now.month);
+    final quarterMonth = ((now.month - 1) ~/ 3) * 3 + 1;
+    final quarterStart = DateTime(now.year, quarterMonth);
+    return [
+      _ReportPeriod(
+        'mtd',
+        '${_monthLabel(now)} (MTD)',
+        currentMonth,
+        today.add(const Duration(days: 1)),
+      ),
+      _ReportPeriod(
+        'previous',
+        _monthLabel(DateTime(now.year, now.month - 1)),
+        DateTime(now.year, now.month - 1),
+        currentMonth,
+      ),
+      _ReportPeriod(
+        'quarter',
+        'Q${((now.month - 1) ~/ 3) + 1} ${now.year}',
+        quarterStart,
+        today.add(const Duration(days: 1)),
+      ),
+      _ReportPeriod(
+        'ytd',
+        'YTD ${now.year}',
+        DateTime(now.year),
+        today.add(const Duration(days: 1)),
+      ),
+    ];
+  }
 
-  // Dummy grouped report data
-  static const List<_ReportGroup> _groups = [
-    _ReportGroup(
-      title: 'Horizon Retail LLC',
-      grossProfit: 578.00,
-      items: [
-        _ReportLineItem(
-          code: 'ITM-1042',
-          description: 'Apex Industrial Drill',
-          unit: 'PCS',
-          icon: Icons.build_circle_outlined,
-        ),
-        _ReportLineItem(
-          code: 'ITM-2088',
-          description: 'Laser Distance Meter',
-          unit: 'UNIT',
-          icon: Icons.straighten_rounded,
-        ),
-      ],
-    ),
-    _ReportGroup(
-      title: 'Al-Futtaim Trading Co.',
-      grossProfit: 315.00,
-      items: [
-        _ReportLineItem(
-          code: 'ITM-3015',
-          description: 'Air Compressor 24L',
-          unit: 'BOX',
-          icon: Icons.compress_rounded,
-        ),
-      ],
-    ),
+  String _monthLabel(DateTime date) =>
+      '${_monthNames[date.month - 1]} ${date.year}';
+
+  static const _monthNames = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final now = DateTime.now();
+    final periods = _periods(now);
+    final selectedPeriod = periods.firstWhere(
+      (period) => period.id == _period,
+      orElse: () => periods.first,
+    );
+    final salesAsync = ref.watch(salesInvoicesProvider);
+    final report = salesAsync.whenData(
+      (sales) => const GenerateSalesReport()(
+        sales,
+        from: selectedPeriod.from,
+        until: selectedPeriod.until,
+        groupBy: _groupBy,
+      ),
+    );
+    final groups = report.value?.groups ?? const <SalesReportGroup>[];
 
-    final filteredGroups = _groups.where((group) {
+    final filteredGroups = groups.where((group) {
       if (_searchQuery.trim().isEmpty) return true;
       final q = _searchQuery.toLowerCase();
       return group.title.toLowerCase().contains(q) ||
@@ -74,17 +103,18 @@ class _ReportPageState extends ConsumerState<ReportScreen> {
           );
     }).toList();
 
-    final totalItems = filteredGroups.fold<int>(
-      0,
-      (sum, g) => sum + g.items.length,
-    );
     final totalSales = filteredGroups.fold<double>(
       0,
-      (sum, g) => sum + (g.grossProfit * 2.9), // dummy sales figure
+      (sum, group) => sum + group.sales,
     );
     final totalProfit = filteredGroups.fold<double>(
       0,
-      (sum, g) => sum + g.grossProfit,
+      (sum, group) => sum + group.grossProfit,
+    );
+    final totalQuantity = filteredGroups.fold<double>(
+      0,
+      (sum, group) =>
+          sum + group.items.fold(0, (lineSum, item) => lineSum + item.quantity),
     );
 
     return Scaffold(
@@ -177,14 +207,14 @@ class _ReportPageState extends ConsumerState<ReportScreen> {
                   Expanded(
                     flex: 2,
                     child: DropdownButtonFormField<String>(
-                      value: _period,
+                      initialValue: selectedPeriod.id,
                       isExpanded: true,
-                      items: _periods
+                      items: periods
                           .map(
-                            (p) => DropdownMenuItem(
-                              value: p,
+                            (period) => DropdownMenuItem(
+                              value: period.id,
                               child: Text(
-                                p,
+                                period.label,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(fontSize: 12),
                               ),
@@ -204,37 +234,66 @@ class _ReportPageState extends ConsumerState<ReportScreen> {
             // Scrollable Report Body
             // -----------------------------------------------------------------
             Expanded(
-              child: filteredGroups.isEmpty
-                  ? const Center(
-                      child: Text(
-                        'No matching report rows found.',
-                        style: TextStyle(color: AppColors.muted),
-                      ),
-                    )
-                  : SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                      child: Column(
-                        children: [
-                          ...filteredGroups.map(
-                            (group) => Padding(
-                              padding: const EdgeInsets.only(bottom: 14),
-                              child: _GroupCard(group: group),
+              child: report.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (error, _) => Center(
+                  child: TextButton(
+                    onPressed: () => ref.invalidate(salesInvoicesProvider),
+                    child: Text('Could not load report. Tap to retry.\n$error'),
+                  ),
+                ),
+                data: (_) => filteredGroups.isEmpty
+                    ? const Center(
+                        child: Text(
+                          'No matching report rows found.',
+                          style: TextStyle(color: AppColors.muted),
+                        ),
+                      )
+                    : SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                        child: Column(
+                          children: [
+                            ...filteredGroups.map(
+                              (group) => Padding(
+                                padding: const EdgeInsets.only(bottom: 14),
+                                child: _GroupCard(group: group),
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 4),
+                            const SizedBox(height: 4),
 
-                          // Grand Total Summary Card
-                          AppCard(
-                            padding: 16,
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
+                            // Grand Total Summary Card
+                            AppCard(
+                              padding: 16,
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Grand Total (${totalQuantity.toStringAsFixed(totalQuantity % 1 == 0 ? 0 : 2)} Units)',
+                                          style: t.labelSmall?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.muted,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          '\$${totalSales.toStringAsFixed(2)} Sales',
+                                          style: AppTheme.mono(
+                                            13.5,
+                                            FontWeight.w700,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
                                     children: [
                                       Text(
-                                        'Grand Total ($totalItems Units)',
+                                        'Total Gross Profit',
                                         style: t.labelSmall?.copyWith(
                                           fontWeight: FontWeight.w700,
                                           color: AppColors.muted,
@@ -242,58 +301,25 @@ class _ReportPageState extends ConsumerState<ReportScreen> {
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        '\$${totalSales.toStringAsFixed(2)} Sales',
+                                        '\$${totalProfit.toStringAsFixed(2)}',
                                         style: AppTheme.mono(
-                                          13.5,
-                                          FontWeight.w700,
-                                        ),
+                                          17,
+                                          FontWeight.w800,
+                                        ).copyWith(color: AppColors.profit),
                                       ),
                                     ],
                                   ),
-                                ),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    Text(
-                                      'Total Gross Profit',
-                                      style: t.labelSmall?.copyWith(
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.muted,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      '\$${totalProfit.toStringAsFixed(2)}',
-                                      style: AppTheme.mono(
-                                        17,
-                                        FontWeight.w800,
-                                      ).copyWith(color: AppColors.profit),
-                                    ),
-                                  ],
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
+              ),
             ),
           ],
         ),
       ),
-    );
-  }
-
-  Widget _headerBtn(IconData icon) {
-    return Container(
-      width: 36,
-      height: 36,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Icon(icon, size: 18, color: AppColors.primary),
     );
   }
 }
@@ -302,7 +328,7 @@ class _ReportPageState extends ConsumerState<ReportScreen> {
 // GROUP CARD
 // ============================================================================
 class _GroupCard extends StatelessWidget {
-  final _ReportGroup group;
+  final SalesReportGroup group;
 
   const _GroupCard({required this.group});
 
@@ -316,7 +342,9 @@ class _GroupCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppColors.chip,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.primary.withOpacity(0.15)),
+            border: Border.all(
+              color: AppColors.primary.withValues(alpha: 0.15),
+            ),
           ),
           child: Row(
             children: [
@@ -446,7 +474,7 @@ class _GroupCard extends StatelessWidget {
                               border: Border.all(color: AppColors.border),
                             ),
                             child: Icon(
-                              item.icon,
+                              Icons.inventory_2_outlined,
                               size: 16,
                               color: AppColors.primary,
                             ),
@@ -492,31 +520,11 @@ class _GroupCard extends StatelessWidget {
   }
 }
 
-// ============================================================================
-// DUMMY MODELS
-// ============================================================================
-class _ReportGroup {
-  final String title;
-  final double grossProfit;
-  final List<_ReportLineItem> items;
+class _ReportPeriod {
+  const _ReportPeriod(this.id, this.label, this.from, this.until);
 
-  const _ReportGroup({
-    required this.title,
-    required this.grossProfit,
-    required this.items,
-  });
-}
-
-class _ReportLineItem {
-  final String code;
-  final String description;
-  final String unit;
-  final IconData icon;
-
-  const _ReportLineItem({
-    required this.code,
-    required this.description,
-    required this.unit,
-    required this.icon,
-  });
+  final String id;
+  final String label;
+  final DateTime from;
+  final DateTime until;
 }
