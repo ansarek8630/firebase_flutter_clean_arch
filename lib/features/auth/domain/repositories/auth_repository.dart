@@ -6,6 +6,7 @@ abstract class AuthRepository {
   Future<Either<Failure, UserEntity>> signIn(String email, String password);
   Future<Either<Failure, UserEntity>> signUp(
     String name,
+    String mobile,
     String email,
     String password,
   );

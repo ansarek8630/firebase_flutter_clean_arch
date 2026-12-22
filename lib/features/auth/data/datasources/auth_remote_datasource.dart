@@ -6,7 +6,12 @@ import '../models/user_model.dart';
 
 abstract class AuthRemoteDataSource {
   Future<UserModel> signIn(String email, String password);
-  Future<UserModel> signUp(String name, String email, String password);
+  Future<UserModel> signUp(
+    String name,
+    String mobile,
+    String email,
+    String password,
+  );
   Future<void> signOut();
 }
 
@@ -32,13 +37,23 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   @override
-  Future<UserModel> signUp(String name, String email, String password) async {
+  Future<UserModel> signUp(
+    String name,
+    String mobile,
+    String email,
+    String password,
+  ) async {
     try {
       final cred = await auth.createUserWithEmailAndPassword(
         email: email,
         password: password,
       );
-      final user = UserModel(id: cred.user!.uid, name: name, email: email);
+      final user = UserModel(
+        id: cred.user!.uid,
+        name: name,
+        mobile: mobile,
+        email: email,
+      );
       await firestore.collection('users').doc(user.id).set(user.toMap());
       return user;
     } on FirebaseAuthException catch (e) {

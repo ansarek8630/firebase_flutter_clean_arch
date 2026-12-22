@@ -19,6 +19,7 @@ class RegisterPage extends ConsumerStatefulWidget {
 class _RegisterPageState extends ConsumerState<RegisterPage> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
+  final _mobileController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscure = true;
@@ -26,6 +27,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   @override
   void dispose() {
     _nameController.dispose();
+    _mobileController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -37,6 +39,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
         .read(authNotifierProvider.notifier)
         .signUp(
           _nameController.text.trim(),
+          _mobileController.text.trim(),
           _emailController.text.trim(),
           _passwordController.text,
         );
@@ -117,6 +120,29 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                         validator: (v) => (v == null || v.trim().isEmpty)
                             ? 'Enter your name'
                             : null,
+                      ),
+                      const SizedBox(height: 16),
+                      const Text('Mobile'),
+                      const SizedBox(height: 6),
+                      TextFormField(
+                        controller: _mobileController,
+                        keyboardType: TextInputType.phone,
+                        decoration: const InputDecoration(
+                          prefixIcon: Icon(Icons.phone_outlined),
+                        ),
+                        validator: (v) {
+                          if (v == null || v.trim().isEmpty) {
+                            return 'Enter your mobile number';
+                          }
+                          if (v
+                                  .trim()
+                                  .replaceAll(RegExp(r'[^0-9]'), '')
+                                  .length <
+                              7) {
+                            return 'Enter a valid mobile number';
+                          }
+                          return null;
+                        },
                       ),
                       const SizedBox(height: 16),
                       const Text('Email'),

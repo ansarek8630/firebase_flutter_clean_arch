@@ -16,9 +16,19 @@ class AuthNotifier extends Notifier<AuthState> {
     );
   }
 
-  Future<void> signUp(String name, String email, String password) async {
+  Future<void> signUp(
+    String name,
+    String mobile,
+    String email,
+    String password,
+  ) async {
     state = const AuthLoading();
-    final result = await ref.read(signUpProvider)(name, email, password);
+    final result = await ref.read(signUpProvider)(
+      name,
+      mobile,
+      email,
+      password,
+    );
     state = result.fold<AuthState>(
       (failure) => AuthError(failure.message),
       (_) => const RegistrationSuccess(),
@@ -35,5 +45,6 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 }
 
-final authNotifierProvider =
-    NotifierProvider<AuthNotifier, AuthState>(AuthNotifier.new);
+final authNotifierProvider = NotifierProvider<AuthNotifier, AuthState>(
+  AuthNotifier.new,
+);

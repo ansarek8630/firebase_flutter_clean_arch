@@ -24,11 +24,12 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<Either<Failure, UserEntity>> signUp(
     String name,
+    String mobile,
     String email,
     String password,
   ) async {
     try {
-      return Right(await remote.signUp(name, email, password));
+      return Right(await remote.signUp(name, mobile, email, password));
     } on ServerException catch (e) {
       return Left(ServerFailure(e.message));
     }
