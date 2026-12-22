@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_card.dart';
 
@@ -158,7 +157,7 @@ class _InvoiceEntryPageState extends ConsumerState<InvoiceScreen> {
                                     children: [
                                       const _FieldLabel('Invoice Type'),
                                       DropdownButtonFormField<String>(
-                                        value: _invoiceType,
+                                        initialValue: _invoiceType,
                                         items: _invoiceTypes
                                             .map(
                                               (type) => DropdownMenuItem(
