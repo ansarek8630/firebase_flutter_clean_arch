@@ -121,13 +121,13 @@ class _InvoiceEntryPageState extends ConsumerState<InvoiceScreen> {
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: const [
-                  _RecordNavBtn(icon: Icons.first_page, label: 'Top'),
-                  _RecordNavBtn(icon: Icons.chevron_left, label: 'Prior'),
-                  _RecordNavBtn(icon: Icons.chevron_right, label: 'Next'),
-                  _RecordNavBtn(icon: Icons.last_page, label: 'Bottom'),
-                  _RecordNavBtn(icon: Icons.search, label: 'Search'),
-                  _RecordNavBtn(icon: Icons.list_alt, label: 'List'),
+                children: [
+                  _RecordNavBtn(icon: Icons.first_page, label: 'Top', onTap: (){}),
+                  _RecordNavBtn(icon: Icons.chevron_left, label: 'Prior', onTap: (){}),
+                  _RecordNavBtn(icon: Icons.chevron_right, label: 'Next', onTap: (){}),
+                  _RecordNavBtn(icon: Icons.last_page, label: 'Bottom', onTap: (){}),
+                  _RecordNavBtn(icon: Icons.search, label: 'Search', onTap: (){}),
+                  _RecordNavBtn(icon: Icons.list_alt, label: 'List', onTap: (){}),
                 ],
               ),
             ),
@@ -547,19 +547,6 @@ class _InvoiceEntryPageState extends ConsumerState<InvoiceScreen> {
       ),
     );
   }
-
-  Widget _headerCircleBtn(IconData icon) {
-    return Container(
-      width: 36,
-      height: 36,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Icon(icon, size: 18, color: AppColors.primary),
-    );
-  }
 }
 
 // ============================================================================
@@ -607,25 +594,29 @@ class _FieldLabel extends StatelessWidget {
 class _RecordNavBtn extends StatelessWidget {
   final IconData icon;
   final String label;
+  final VoidCallback onTap;
 
-  const _RecordNavBtn({required this.icon, required this.label});
+  const _RecordNavBtn({required this.icon, required this.label, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 16, color: AppColors.primary),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.w600,
-            color: AppColors.muted,
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: AppColors.primary),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              color: AppColors.muted,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
