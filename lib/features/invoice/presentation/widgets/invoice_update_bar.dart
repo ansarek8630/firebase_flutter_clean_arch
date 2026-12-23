@@ -97,14 +97,18 @@ class _BarButton extends StatelessWidget {
     this.loading = false,
   });
 
-  static const _textStyle = TextStyle(fontSize: 12, fontWeight: FontWeight.w700);
+  static const _textStyle = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w700,
+  );
   static const _minSize = Size(0, 40);
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final shape =
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(10));
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(10),
+    );
     final child = loading
         ? const SizedBox(
             height: 16,
@@ -115,34 +119,34 @@ class _BarButton extends StatelessWidget {
 
     return switch (kind) {
       _BarButtonKind.outlined => OutlinedButton(
-          onPressed: onPressed,
-          style: OutlinedButton.styleFrom(
-            minimumSize: _minSize,
-            padding: EdgeInsets.zero,
-            textStyle: _textStyle,
-            shape: shape,
-          ),
-          child: child,
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          minimumSize: _minSize,
+          padding: EdgeInsets.zero,
+          textStyle: _textStyle,
+          shape: shape,
         ),
+        child: child,
+      ),
       _BarButtonKind.tonal => FilledButton.tonal(
-          onPressed: onPressed,
-          style: _filled(shape),
-          child: child,
-        ),
+        onPressed: onPressed,
+        style: _filled(shape),
+        child: child,
+      ),
       _BarButtonKind.danger => FilledButton.tonal(
-          onPressed: onPressed,
-          style: _filled(
-            shape,
-            background: scheme.errorContainer,
-            foreground: scheme.onErrorContainer,
-          ),
-          child: child,
+        onPressed: onPressed,
+        style: _filled(
+          shape,
+          background: scheme.errorContainer,
+          foreground: scheme.onErrorContainer,
         ),
+        child: child,
+      ),
       _BarButtonKind.primary => FilledButton(
-          onPressed: onPressed,
-          style: _filled(shape),
-          child: child,
-        ),
+        onPressed: onPressed,
+        style: _filled(shape),
+        child: child,
+      ),
     };
   }
 

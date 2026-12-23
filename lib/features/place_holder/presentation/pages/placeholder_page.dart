@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/providers/firebase_providers.dart';
-import '../auth/presentation/providers/auth_notifier.dart';
+import '../../../../core/providers/firebase_providers.dart';
+import '../../../auth/presentation/providers/auth_notifier.dart';
 
-class HomePage extends ConsumerWidget {
-  const HomePage({super.key});
+class PlaceholderPage extends ConsumerWidget {
+  const PlaceholderPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

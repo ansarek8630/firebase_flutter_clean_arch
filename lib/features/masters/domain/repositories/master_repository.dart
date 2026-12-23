@@ -3,7 +3,6 @@ import '../entities/entities.dart';
 abstract class MasterRepository<T extends Master> {
   Stream<List<T>> watchAll();
   Future<T?> findByCode(String code);
-  /// With [isNew], throws [DuplicateCode] instead of overwriting.
   Future<void> save(T value, {required bool isNew});
   Future<void> delete(String code);
 }

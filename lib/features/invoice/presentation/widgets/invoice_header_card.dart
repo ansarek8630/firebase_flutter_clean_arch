@@ -97,7 +97,6 @@ class _TypeField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Keep a type that is no longer in the list, so the dropdown never breaks.
     final types = <String>{...invoiceTypes, type}.toList();
 
     return LabeledField(

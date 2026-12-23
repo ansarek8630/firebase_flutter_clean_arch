@@ -40,8 +40,6 @@ class _InvoiceScreenState extends ConsumerState<InvoiceScreen> {
     return '';
   }
 
-  // ------------------------------------------------------------ listeners
-
   void _listenForUpdates() {
     ref.listen(invoiceSummariesProvider, (_, next) {
       if (next.hasValue) _notifier.ensureLoaded();
@@ -57,8 +55,6 @@ class _InvoiceScreenState extends ConsumerState<InvoiceScreen> {
       _notifier.clearMessages();
     });
   }
-
-  // -------------------------------------------------------------- actions
 
   Future<void> _pickDate(Invoice invoice) async {
     final picked = await showInvoiceDatePicker(context, invoice.date);
@@ -101,8 +97,6 @@ class _InvoiceScreenState extends ConsumerState<InvoiceScreen> {
     final confirmed = await confirmInvoiceDelete(context, invoice);
     if (confirmed && mounted) await _notifier.delete();
   }
-
-  // ---------------------------------------------------------------- build
 
   @override
   Widget build(BuildContext context) {

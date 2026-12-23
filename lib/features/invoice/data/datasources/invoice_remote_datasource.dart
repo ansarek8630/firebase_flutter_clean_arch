@@ -140,7 +140,6 @@ class InvoiceRemoteDataSourceImpl implements InvoiceRemoteDataSource {
   @override
   Future<InvoiceModel> saveInvoice(Invoice invoice, {Invoice? original}) async {
     try {
-      // Queries are not allowed inside a transaction, so find old docs first.
       final oldHeader = original == null
           ? null
           : await _headerRef(original.type, original.number);

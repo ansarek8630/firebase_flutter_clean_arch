@@ -8,16 +8,16 @@ import 'firebase_options.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  runApp(const ProviderScope(child: MyApp()));
+  runApp(const ProviderScope(child: SmsApp()));
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class SmsApp extends StatelessWidget {
+  const SmsApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: 'Clean Arch App',
+      title: 'VISUAL ACE SMS',
       debugShowCheckedModeBanner: false,
       routerConfig: appRouter,
       theme: AppTheme.light(),

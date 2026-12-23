@@ -105,7 +105,6 @@ class Invoice extends Equatable {
   ];
 }
 
-/// Header-only view used for navigation and the lookup list.
 class InvoiceSummary extends Equatable {
   final String type;
   final String number;

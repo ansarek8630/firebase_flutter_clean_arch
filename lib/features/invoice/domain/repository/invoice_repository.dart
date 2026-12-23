@@ -11,10 +11,8 @@ abstract class InvoiceRepository {
 
   Future<Either<Failure, Invoice>> getInvoice(String type, String number);
 
-  /// Preview of the next number. The real number is assigned when saving.
   Future<Either<Failure, String>> getNextInvoiceNumber(int year);
 
-  /// [original] is the saved version when editing, null for a new invoice.
   Future<Either<Failure, Invoice>> saveInvoice(
     Invoice invoice, {
     Invoice? original,

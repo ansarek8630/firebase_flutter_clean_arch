@@ -173,13 +173,13 @@ class _ItemMasterTabState extends ConsumerState<ItemMasterTab> with MasterForm {
                   _field('Description', _desc, check: notEmpty),
                   Pair(
                     _field(
-                      'Cost (\$)',
+                      'Cost (AED)',
                       _cost,
                       check: validAmount,
                       number: true,
                     ),
                     _field(
-                      'Sales price (\$)',
+                      'Sales price (AED)',
                       _price,
                       check: validAmount,
                       number: true,
@@ -227,9 +227,9 @@ class _ItemMasterTabState extends ConsumerState<ItemMasterTab> with MasterForm {
                           ],
                         ),
                         subtitle: Text(
-                          '${i.code}, ${i.unit}, cost \$${i.cost.toStringAsFixed(2)}',
+                          '${i.code}, ${i.unit}, cost AED ${i.cost.toStringAsFixed(2)}',
                         ),
-                        trailing: Text('\$${i.price.toStringAsFixed(2)}'),
+                        trailing: Text('AED ${i.price.toStringAsFixed(2)}'),
                         onTap: busy
                             ? null
                             : () {

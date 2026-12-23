@@ -101,7 +101,6 @@ class InvoiceEditorNotifier extends Notifier<InvoiceEditorState> {
     final raw = result.fold<Invoice?>((_) => null, (invoice) => invoice)!;
 
     try {
-      // "Fetch default unit and description from masters"
       final items = await ref.read(invoiceItemsProvider.future);
       final byCode = {for (final i in items) i.code: i};
       final invoice = raw.copyWith(
@@ -250,7 +249,6 @@ class InvoiceEditorNotifier extends Notifier<InvoiceEditorState> {
     final current = state.saved;
     if (state.mode != InvoiceMode.view || current == null || state.busy) return;
 
-    // Choose the invoice to show afterwards, before the list changes.
     final list = _summaries;
     final i = list.indexWhere((s) => s.key == current.key);
     InvoiceSummary? neighbour;
@@ -331,7 +329,6 @@ class InvoiceEditorNotifier extends Notifier<InvoiceEditorState> {
     (i) => i.copyWith(lines: i.lines.where((l) => l.id != id).toList()),
   );
 
-  /// Picking an item fills description, unit and default price from the master.
   void pickItem(String lineId, ItemLookup item) => _updateLine(
     lineId,
     (l) => l.copyWith(

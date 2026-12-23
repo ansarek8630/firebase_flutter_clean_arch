@@ -5,7 +5,6 @@ import '../controllers/invoice_editor_notifier.dart';
 class InvoiceStatusRow extends StatelessWidget {
   final InvoiceMode mode;
 
-  /// For example "3 of 12". Pass null to hide it.
   final String? position;
 
   const InvoiceStatusRow({super.key, required this.mode, this.position});
@@ -35,8 +34,9 @@ class InvoiceStatusRow extends StatelessWidget {
         if (position != null)
           Text(
             'Invoice $position',
-            style: theme.textTheme.bodySmall
-                ?.copyWith(color: scheme.onSurfaceVariant),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
           ),
       ],
     );

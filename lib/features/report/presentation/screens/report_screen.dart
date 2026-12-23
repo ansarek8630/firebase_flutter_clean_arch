@@ -122,9 +122,6 @@ class _ReportPageState extends ConsumerState<ReportScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // -----------------------------------------------------------------
-            // Group By Switcher
-            // -----------------------------------------------------------------
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
               child: Row(
@@ -181,58 +178,60 @@ class _ReportPageState extends ConsumerState<ReportScreen> {
                 ],
               ),
             ),
-
-            // -----------------------------------------------------------------
-            // Search + Period Filters
-            // -----------------------------------------------------------------
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    flex: 3,
-                    child: TextFormField(
-                      onChanged: (v) => setState(() => _searchQuery = v),
-                      decoration: const InputDecoration(
-                        hintText: 'Filter item or code...',
-                        prefixIcon: Icon(Icons.search, size: 18),
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
-                        ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final search = TextFormField(
+                    onChanged: (v) => setState(() => _searchQuery = v),
+                    decoration: const InputDecoration(
+                      hintText: 'Filter item or code...',
+                      prefixIcon: Icon(Icons.search, size: 18),
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    flex: 2,
-                    child: DropdownButtonFormField<String>(
-                      initialValue: selectedPeriod.id,
-                      isExpanded: true,
-                      items: periods
-                          .map(
-                            (period) => DropdownMenuItem(
-                              value: period.id,
-                              child: Text(
-                                period.label,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 12),
-                              ),
+                  );
+                  final period = DropdownButtonFormField<String>(
+                    initialValue: selectedPeriod.id,
+                    isExpanded: true,
+                    items: periods
+                        .map(
+                          (period) => DropdownMenuItem(
+                            value: period.id,
+                            child: Text(
+                              period.label,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12),
                             ),
-                          )
-                          .toList(),
-                      onChanged: (v) {
-                        if (v != null) setState(() => _period = v);
-                      },
-                    ),
-                  ),
-                ],
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) setState(() => _period = v);
+                    },
+                  );
+                  if (constraints.maxWidth < 420) {
+                    return Column(
+                      children: [
+                        search,
+                        const SizedBox(height: 8),
+                        SizedBox(width: double.infinity, child: period),
+                      ],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      Expanded(flex: 3, child: search),
+                      const SizedBox(width: 10),
+                      Expanded(flex: 2, child: period),
+                    ],
+                  );
+                },
               ),
             ),
 
-            // -----------------------------------------------------------------
-            // Scrollable Report Body
-            // -----------------------------------------------------------------
             Expanded(
               child: report.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
@@ -261,7 +260,6 @@ class _ReportPageState extends ConsumerState<ReportScreen> {
                             ),
                             const SizedBox(height: 4),
 
-                            // Grand Total Summary Card
                             AppCard(
                               padding: 16,
                               child: Row(
@@ -280,7 +278,7 @@ class _ReportPageState extends ConsumerState<ReportScreen> {
                                         ),
                                         const SizedBox(height: 4),
                                         Text(
-                                          '\$${totalSales.toStringAsFixed(2)} Sales',
+                                          'AED ${totalSales.toStringAsFixed(2)} Sales',
                                           style: AppTheme.mono(
                                             13.5,
                                             FontWeight.w700,
@@ -301,7 +299,7 @@ class _ReportPageState extends ConsumerState<ReportScreen> {
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        '\$${totalProfit.toStringAsFixed(2)}',
+                                        'AED ${totalProfit.toStringAsFixed(2)}',
                                         style: AppTheme.mono(
                                           17,
                                           FontWeight.w800,
@@ -324,9 +322,6 @@ class _ReportPageState extends ConsumerState<ReportScreen> {
   }
 }
 
-// ============================================================================
-// GROUP CARD
-// ============================================================================
 class _GroupCard extends StatelessWidget {
   final SalesReportGroup group;
 
@@ -336,7 +331,6 @@ class _GroupCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        // Group Header Banner
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
@@ -365,7 +359,7 @@ class _GroupCard extends StatelessWidget {
                 ),
               ),
               Text(
-                '+\$${group.grossProfit.toStringAsFixed(2)} GP',
+                '+AED ${group.grossProfit.toStringAsFixed(2)} GP',
                 style: AppTheme.mono(
                   12,
                   FontWeight.w700,
@@ -376,12 +370,10 @@ class _GroupCard extends StatelessWidget {
         ),
         const SizedBox(height: 8),
 
-        // Items Table Card
         AppCard(
           padding: 0,
           child: Column(
             children: [
-              // Table Header
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
@@ -442,7 +434,6 @@ class _GroupCard extends StatelessWidget {
                 ),
               ),
 
-              // Table Rows
               ...List.generate(group.items.length, (index) {
                 final item = group.items[index];
                 return Container(

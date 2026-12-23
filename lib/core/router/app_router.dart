@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:firebase_flutter_clean_arch/features/auth/presentation/pages/login.dart';
 import 'package:firebase_flutter_clean_arch/features/auth/presentation/pages/register.dart';
-import 'package:firebase_flutter_clean_arch/features/place_holder/home.dart';
+import 'package:firebase_flutter_clean_arch/features/place_holder/presentation/pages/placeholder_page.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -129,7 +129,7 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: AppRoutes.placeHolder,
-      builder: (context, state) => const HomePage(),
+      builder: (context, state) => const PlaceholderPage(),
     ),
   ],
 );

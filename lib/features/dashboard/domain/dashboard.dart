@@ -12,14 +12,13 @@ class Week {
 
 class DashboardSummary {
   double sales = 0, profit = 0;
-  double? growth; // % against the same days of last month
+  double? growth;
   TopItem? topItem;
-  final weeks = List.generate(4, (_) => Week()); // days 1-7, 8-14, 15-21, 22+
+  final weeks = List.generate(4, (_) => Week());
   final categories = <String, double>{};
   double get margin => sales == 0 ? 0 : profit / sales * 100;
 }
 
-/// Month-to-date figures. Pure Dart, so it can be unit tested.
 DashboardSummary summarize(List<SalesInvoice> invoices, DateTime now) {
   final s = DashboardSummary();
   final items = <String, TopItem>{};

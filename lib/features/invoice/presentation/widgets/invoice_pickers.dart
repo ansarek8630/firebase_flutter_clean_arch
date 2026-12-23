@@ -5,7 +5,10 @@ import '../../domain/entities/invoice.dart';
 import '../../domain/entities/lookups.dart';
 import 'search_picker_sheet.dart';
 
-Future<DateTime?> showInvoiceDatePicker(BuildContext context, DateTime initial) {
+Future<DateTime?> showInvoiceDatePicker(
+  BuildContext context,
+  DateTime initial,
+) {
   return showDatePicker(
     context: context,
     initialDate: initial,
@@ -41,7 +44,6 @@ Future<ItemLookup?> showItemPicker(
   );
 }
 
-/// [autofocus] true = Search button, false = List button.
 Future<InvoiceSummary?> showInvoicePicker(
   BuildContext context, {
   required List<InvoiceSummary> summaries,

@@ -5,7 +5,7 @@ String money(num value) {
     RegExp(r'\B(?=(\d{3})+(?!\d))'),
     (match) => ',',
   );
-  return '${negative ? '-' : ''}\$$whole.${parts[1]}';
+  return '${negative ? '-' : ''}AED $whole.${parts[1]}';
 }
 
 String formatDate(DateTime d) {

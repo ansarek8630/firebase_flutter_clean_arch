@@ -21,7 +21,7 @@ const _palette = [
 const _small = TextStyle(fontSize: 11, color: AppColors.muted);
 
 String _money(double v) =>
-    '${v < 0 ? '-' : ''}\$${v.abs().round().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',')}';
+    '${v < 0 ? '-' : ''}AED ${v.abs().round().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',')}';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -46,26 +46,37 @@ class DashboardScreen extends ConsumerWidget {
               data: (s) => ListView(
                 padding: const EdgeInsets.all(24),
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _kpi(
-                          'Total sales',
-                          _money(s.sales),
-                          s.growth == null
-                              ? 'Month to date'
-                              : '${s.growth! >= 0 ? '+' : ''}${s.growth!.toStringAsFixed(1)}% MTD',
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _kpi(
-                          'Gross profit',
-                          _money(s.profit),
-                          '${s.margin.toStringAsFixed(1)}% margin',
-                        ),
-                      ),
-                    ],
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final salesCard = _kpi(
+                        'Total sales',
+                        _money(s.sales),
+                        s.growth == null
+                            ? 'Month to date'
+                            : '${s.growth! >= 0 ? '+' : ''}${s.growth!.toStringAsFixed(1)}% MTD',
+                      );
+                      final profitCard = _kpi(
+                        'Gross profit',
+                        _money(s.profit),
+                        '${s.margin.toStringAsFixed(1)}% margin',
+                      );
+                      if (constraints.maxWidth < 420) {
+                        return Column(
+                          children: [
+                            salesCard,
+                            const SizedBox(height: 12),
+                            profitCard,
+                          ],
+                        );
+                      }
+                      return Row(
+                        children: [
+                          Expanded(child: salesCard),
+                          const SizedBox(width: 12),
+                          Expanded(child: profitCard),
+                        ],
+                      );
+                    },
                   ),
                   const SizedBox(height: 16),
                   _topItem(s.topItem),

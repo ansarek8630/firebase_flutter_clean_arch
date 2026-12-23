@@ -25,7 +25,6 @@ class InvoiceModel extends Invoice {
     lines: i.lines,
   );
 
-  /// [details] must already be sorted by line number.
   factory InvoiceModel.fromFirestore(
     Map<String, dynamic> header,
     List<Map<String, dynamic>> details,
