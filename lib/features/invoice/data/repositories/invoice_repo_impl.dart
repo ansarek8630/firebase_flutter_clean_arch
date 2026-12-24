@@ -52,8 +52,14 @@ class InvoiceRepositoryImpl implements InvoiceRepository {
   Future<Either<Failure, Invoice>> saveInvoice(
     Invoice invoice, {
     Invoice? original,
-  }) =>
-      _guard<Invoice>(() => remote.saveInvoice(invoice, original: original));
+  }) => _guard<Invoice>(() => remote.saveInvoice(invoice, original: original));
+
+  @override
+  Future<Either<Failure, Invoice>> recordPayment(
+    Invoice invoice,
+    double amount,
+    String method,
+  ) => _guard<Invoice>(() => remote.recordPayment(invoice, amount, method));
 
   @override
   Future<Either<Failure, Unit>> deleteInvoice(Invoice invoice) =>

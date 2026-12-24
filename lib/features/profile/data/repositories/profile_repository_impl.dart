@@ -27,15 +27,19 @@ class ProfileRepositoryImpl implements ProfileRepository {
   Future<Either<Failure, Unit>> updateProfile(
     String uid, {
     required String name,
+    required String mobileNumber,
     File? image,
   }) async {
     try {
-      await remote.updateProfile(uid, name: name, image: image);
+      await remote.updateProfile(
+        uid,
+        name: name,
+        mobileNumber: mobileNumber,
+        image: image,
+      );
       return const Right(unit);
     } on ServerException catch (e) {
       return Left(ServerFailure(e.message));
     }
   }
-
-  
 }

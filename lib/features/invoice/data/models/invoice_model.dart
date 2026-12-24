@@ -5,6 +5,12 @@ import '../../domain/entities/lookups.dart';
 
 double _num(Object? v) => (v as num?)?.toDouble() ?? 0;
 String _text(Object? v) => v == null ? '' : '$v';
+DateTime _date(Object? value) {
+  if (value is Timestamp) return value.toDate();
+  if (value is DateTime) return value;
+  if (value is String) return DateTime.tryParse(value) ?? DateTime.now();
+  return DateTime.now();
+}
 
 class InvoiceModel extends Invoice {
   const InvoiceModel({
@@ -14,6 +20,8 @@ class InvoiceModel extends Invoice {
     required super.customerCode,
     required super.description,
     required super.lines,
+    super.taxRate,
+    super.paidAmount,
   });
 
   factory InvoiceModel.fromInvoice(Invoice i) => InvoiceModel(
@@ -23,7 +31,53 @@ class InvoiceModel extends Invoice {
     customerCode: i.customerCode,
     description: i.description,
     lines: i.lines,
+    taxRate: i.taxRate,
+    paidAmount: i.paidAmount,
   );
+
+  factory InvoiceModel.fromCache(Map<dynamic, dynamic> map) => InvoiceModel(
+    type: _text(map['type']),
+    number: _text(map['number']),
+    date: _date(map['date']),
+    customerCode: _text(map['customerCode']),
+    description: _text(map['description']),
+    taxRate: _num(map['taxRate']),
+    paidAmount: _num(map['paidAmount']),
+    lines: [
+      for (final raw in (map['lines'] as List?) ?? const [])
+        InvoiceLine(
+          id: _text(raw['id']),
+          itemCode: _text(raw['itemCode']),
+          description: _text(raw['description']),
+          unit: _text(raw['unit']),
+          qty: _num(raw['qty']),
+          price: _num(raw['price']),
+          cost: _num(raw['cost']),
+        ),
+    ],
+  );
+
+  Map<String, dynamic> toCacheMap() => {
+    'type': type,
+    'number': number,
+    'date': date.toIso8601String(),
+    'customerCode': customerCode,
+    'description': description,
+    'taxRate': taxRate,
+    'paidAmount': paidAmount,
+    'lines': [
+      for (final line in lines)
+        {
+          'id': line.id,
+          'itemCode': line.itemCode,
+          'description': line.description,
+          'unit': line.unit,
+          'qty': line.qty,
+          'price': line.price,
+          'cost': line.cost,
+        },
+    ],
+  };
 
   factory InvoiceModel.fromFirestore(
     Map<String, dynamic> header,
@@ -32,9 +86,11 @@ class InvoiceModel extends Invoice {
     return InvoiceModel(
       type: _text(header['invoiceType']),
       number: _text(header['invoiceNumber']),
-      date: (header['date'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      date: _date(header['date']),
       customerCode: _text(header['customerCode']),
       description: _text(header['description']),
+      taxRate: header.containsKey('taxRate') ? _num(header['taxRate']) : 0,
+      paidAmount: _num(header['paidAmount']),
       lines: [
         for (var i = 0; i < details.length; i++)
           InvoiceLine(
@@ -54,7 +110,11 @@ class InvoiceModel extends Invoice {
     'date': Timestamp.fromDate(i.date),
     'customerCode': i.customerCode,
     'description': i.description,
+    'taxRate': i.taxRate,
+    'subtotal': i.subtotal,
+    'taxAmount': i.taxAmount,
     'total': i.total,
+    'paidAmount': i.paidAmount,
   };
 
   static Map<String, dynamic> detailMap(
@@ -87,7 +147,7 @@ class InvoiceSummaryModel extends InvoiceSummary {
       InvoiceSummaryModel(
         type: _text(map['invoiceType']),
         number: _text(map['invoiceNumber']),
-        date: (map['date'] as Timestamp?)?.toDate() ?? DateTime.now(),
+        date: _date(map['date']),
         customerCode: _text(map['customerCode']),
         description: _text(map['description']),
         total: _num(map['total']),
@@ -118,6 +178,8 @@ class ItemLookupModel extends ItemLookup {
     required super.unit,
     required super.salesPrice,
     required super.cost,
+    required super.stockTracked,
+    required super.stockOnHand,
   });
 
   factory ItemLookupModel.fromMap(
@@ -129,5 +191,7 @@ class ItemLookupModel extends ItemLookup {
     unit: _text(map['unit']),
     salesPrice: _num(map['price'] ?? map['salesPrice']),
     cost: _num(map['cost']),
+    stockTracked: map['stockTracked'] == true,
+    stockOnHand: _num(map['stockOnHand']),
   );
 }

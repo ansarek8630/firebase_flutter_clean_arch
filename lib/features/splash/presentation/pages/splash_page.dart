@@ -6,9 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/app_card.dart';
-import '../../../core/widgets/app_logo.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/app_logo.dart';
 
 class SplashPage extends ConsumerStatefulWidget {
   const SplashPage({super.key});
@@ -78,7 +78,7 @@ class _SplashPageState extends ConsumerState<SplashPage> {
               const AppLogo(size: 96),
               const SizedBox(height: 20),
               Text(
-                'VISUAL ACE SMS',
+                'Stack Wave SMS',
                 style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 8),

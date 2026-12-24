@@ -62,6 +62,8 @@ class Invoice extends Equatable {
   final String customerCode;
   final String description;
   final List<InvoiceLine> lines;
+  final double taxRate;
+  final double paidAmount;
 
   const Invoice({
     required this.type,
@@ -70,11 +72,22 @@ class Invoice extends Equatable {
     required this.customerCode,
     required this.description,
     required this.lines,
+    this.taxRate = 5,
+    this.paidAmount = 0,
   });
 
   String get key => '$type-$number';
 
-  double get total => lines.fold<double>(0, (sum, l) => sum + l.amount);
+  double get subtotal => lines.fold<double>(0, (sum, l) => sum + l.amount);
+
+  double get taxAmount => (subtotal * taxRate).roundToDouble() / 100;
+
+  double get total => subtotal + taxAmount;
+
+  double get balanceDue =>
+      (total - paidAmount).clamp(0, double.infinity).toDouble();
+
+  bool get isPaid => balanceDue <= 0;
 
   Invoice copyWith({
     String? type,
@@ -83,6 +96,8 @@ class Invoice extends Equatable {
     String? customerCode,
     String? description,
     List<InvoiceLine>? lines,
+    double? taxRate,
+    double? paidAmount,
   }) {
     return Invoice(
       type: type ?? this.type,
@@ -91,6 +106,8 @@ class Invoice extends Equatable {
       customerCode: customerCode ?? this.customerCode,
       description: description ?? this.description,
       lines: lines ?? this.lines,
+      taxRate: taxRate ?? this.taxRate,
+      paidAmount: paidAmount ?? this.paidAmount,
     );
   }
 
@@ -102,6 +119,8 @@ class Invoice extends Equatable {
     customerCode,
     description,
     lines,
+    taxRate,
+    paidAmount,
   ];
 }
 

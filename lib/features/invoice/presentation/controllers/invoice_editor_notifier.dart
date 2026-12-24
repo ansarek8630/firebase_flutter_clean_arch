@@ -65,6 +65,7 @@ class InvoiceEditorState extends Equatable {
 
 class InvoiceEditorNotifier extends Notifier<InvoiceEditorState> {
   static int _lineSeq = 0;
+  bool _invalidTaxRate = false;
 
   @override
   InvoiceEditorState build() => const InvoiceEditorState();
@@ -163,6 +164,7 @@ class InvoiceEditorNotifier extends Notifier<InvoiceEditorState> {
 
   Future<void> startAdd() async {
     if (state.busy || state.isEditing) return;
+    _invalidTaxRate = false;
     state = state.copyWith(busy: true);
 
     final now = DateTime.now();
@@ -192,11 +194,13 @@ class InvoiceEditorNotifier extends Notifier<InvoiceEditorState> {
 
   void startEdit() {
     if (state.busy || state.isEditing || state.saved == null) return;
+    _invalidTaxRate = false;
     state = state.copyWith(mode: InvoiceMode.edit);
   }
 
   Future<void> cancel() async {
     if (!state.isEditing || state.busy) return;
+    _invalidTaxRate = false;
     final previousMode = state.mode;
     final previousInvoice = state.saved;
     state = state.copyWith(
@@ -248,6 +252,10 @@ class InvoiceEditorNotifier extends Notifier<InvoiceEditorState> {
   Future<void> delete() async {
     final current = state.saved;
     if (state.mode != InvoiceMode.view || current == null || state.busy) return;
+    if (current.paidAmount > 0) {
+      _fail('Invoices with recorded payments cannot be deleted');
+      return;
+    }
 
     final list = _summaries;
     final i = list.indexWhere((s) => s.key == current.key);
@@ -278,10 +286,53 @@ class InvoiceEditorNotifier extends Notifier<InvoiceEditorState> {
     if (neighbour != null) await _load(neighbour);
   }
 
+  Future<void> recordPayment(double amount, String method) async {
+    final invoice = state.saved;
+    if (invoice == null ||
+        state.mode != InvoiceMode.view ||
+        state.busy ||
+        invoice.type == 'Quotation') {
+      return;
+    }
+    if (!amount.isFinite || amount <= 0 || amount > invoice.balanceDue) {
+      _fail('Enter a payment up to the outstanding balance');
+      return;
+    }
+
+    state = state.copyWith(busy: true);
+    final result = await ref.read(recordInvoicePaymentProvider)(
+      invoice,
+      amount,
+      method,
+    );
+    final error = result.fold<String?>(
+      (failure) => failure.message,
+      (_) => null,
+    );
+    if (error != null) {
+      _fail(error);
+      return;
+    }
+    final updated = result.fold<Invoice?>((_) => null, (value) => value)!;
+    state = state.copyWith(
+      invoice: updated,
+      saved: updated,
+      busy: false,
+      notice: 'Payment recorded. Balance due: ${money(updated.balanceDue)}',
+    );
+  }
+
   String? _validate(Invoice i) {
+    if (_invalidTaxRate) return 'Enter a valid VAT rate';
+    if (!i.taxRate.isFinite || i.taxRate < 0 || i.taxRate > 100) {
+      return 'VAT rate must be between 0 and 100';
+    }
     if (i.customerCode.trim().isEmpty) return 'Select a customer';
     if (i.description.trim().isEmpty) return 'Enter the invoice description';
     if (i.lines.isEmpty) return 'Add at least one line item';
+    if (i.total < i.paidAmount) {
+      return 'Invoice total cannot be less than payments already recorded';
+    }
     for (var n = 0; n < i.lines.length; n++) {
       final l = i.lines[n];
       if (l.itemCode.isEmpty) return 'Row ${n + 1}: select an item';
@@ -315,6 +366,15 @@ class InvoiceEditorNotifier extends Notifier<InvoiceEditorState> {
       _update((i) => i.copyWith(customerCode: code));
   void setDescription(String value) =>
       _update((i) => i.copyWith(description: value));
+  void setTaxRate(String value) {
+    final rate = double.tryParse(value.trim());
+    if (rate == null || !rate.isFinite) {
+      _invalidTaxRate = true;
+      return;
+    }
+    _invalidTaxRate = false;
+    _update((i) => i.copyWith(taxRate: rate));
+  }
 
   void addRow() => _update(
     (i) => i.copyWith(

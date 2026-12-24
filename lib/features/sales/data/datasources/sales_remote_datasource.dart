@@ -90,6 +90,7 @@ class SalesRemoteDataSourceImpl implements SalesRemoteDataSource {
           : _text(item['description']),
       unit: _text(item['unit']),
       brand: _text(item['brand']).isEmpty ? 'Unbranded' : _text(item['brand']),
+      photo: _text(item['photo']).isEmpty ? null : _text(item['photo']),
       qty: _number(detail['qty']),
       price: _number(detail['price']),
       cost: _number(detail['cost'] ?? item['cost']),

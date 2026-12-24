@@ -7,12 +7,14 @@ class ProfileEntity extends Equatable {
   final String id;
   final String name;
   final String email;
+  final String mobileNumber;
   final String? photoBase64;
 
   const ProfileEntity({
     required this.id,
     required this.name,
     required this.email,
+    this.mobileNumber = '',
     this.photoBase64,
   });
 
@@ -27,5 +29,5 @@ class ProfileEntity extends Equatable {
   }
 
   @override
-  List<Object?> get props => [id, name, email, photoBase64];
+  List<Object?> get props => [id, name, email, mobileNumber, photoBase64];
 }

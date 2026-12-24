@@ -6,19 +6,20 @@ import '../../domain/entities/lookups.dart';
 import '../controllers/invoice_editor_notifier.dart';
 import '../controllers/invoice_provider.dart';
 import '../widgets/invoice_form.dart';
+import '../widgets/invoice_action_menu.dart';
 import '../widgets/invoice_message_view.dart';
 import '../widgets/invoice_nav_bar.dart';
 import '../widgets/invoice_pickers.dart';
 import '../widgets/invoice_update_bar.dart';
 
-class InvoiceScreen extends ConsumerStatefulWidget {
-  const InvoiceScreen({super.key});
+class InvoicePage extends ConsumerStatefulWidget {
+  const InvoicePage({super.key});
 
   @override
-  ConsumerState<InvoiceScreen> createState() => _InvoiceScreenState();
+  ConsumerState<InvoicePage> createState() => _InvoicePageState();
 }
 
-class _InvoiceScreenState extends ConsumerState<InvoiceScreen> {
+class _InvoicePageState extends ConsumerState<InvoicePage> {
   @override
   void initState() {
     super.initState();
@@ -98,6 +99,95 @@ class _InvoiceScreenState extends ConsumerState<InvoiceScreen> {
     if (confirmed && mounted) await _notifier.delete();
   }
 
+  Future<void> _shareInvoice(Invoice invoice, String customerName) async {
+    try {
+      await ref
+          .read(invoicePdfServiceProvider)
+          .share(invoice, customerName: customerName);
+    } catch (error) {
+      if (mounted) _toast('Could not share invoice PDF: $error', isError: true);
+    }
+  }
+
+  Future<void> _printInvoice(Invoice invoice, String customerName) async {
+    try {
+      await ref
+          .read(invoicePdfServiceProvider)
+          .print(invoice, customerName: customerName);
+    } catch (error) {
+      if (mounted) _toast('Could not print invoice PDF: $error', isError: true);
+    }
+  }
+
+  Future<void> _recordPayment(Invoice invoice) async {
+    final amountController = TextEditingController(
+      text: invoice.balanceDue.toStringAsFixed(2),
+    );
+    var method = 'Cash';
+    final payment = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text('Payment for ${invoice.number}'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: amountController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  labelText: 'Amount',
+                  helperText:
+                      'Outstanding: ${invoice.balanceDue.toStringAsFixed(2)} AED',
+                ),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: method,
+                decoration: const InputDecoration(labelText: 'Method'),
+                items: const [
+                  DropdownMenuItem(value: 'Cash', child: Text('Cash')),
+                  DropdownMenuItem(
+                    value: 'Bank Transfer',
+                    child: Text('Bank Transfer'),
+                  ),
+                  DropdownMenuItem(value: 'Card', child: Text('Card')),
+                  DropdownMenuItem(value: 'Cheque', child: Text('Cheque')),
+                ],
+                onChanged: (value) {
+                  if (value != null) setDialogState(() => method = value);
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, {
+                'amount': amountController.text,
+                'method': method,
+              }),
+              child: const Text('Record'),
+            ),
+          ],
+        ),
+      ),
+    );
+    amountController.dispose();
+    if (payment == null || !mounted) return;
+    final amount = double.tryParse(payment['amount'] ?? '');
+    if (amount == null) {
+      _toast('Enter a valid payment amount', isError: true);
+      return;
+    }
+    await _notifier.recordPayment(amount, payment['method']!);
+  }
+
   @override
   Widget build(BuildContext context) {
     final editor = ref.watch(invoiceEditorProvider);
@@ -109,6 +199,7 @@ class _InvoiceScreenState extends ConsumerState<InvoiceScreen> {
     _listenForUpdates();
 
     final summaries = summariesAsync.value ?? const <InvoiceSummary>[];
+    final savedInvoice = editor.saved;
     final index = summaries.indexWhere((s) => s.key == editor.saved?.key);
     final canNavigate =
         !editor.isEditing &&
@@ -117,6 +208,24 @@ class _InvoiceScreenState extends ConsumerState<InvoiceScreen> {
         editor.saved != null;
 
     return Scaffold(
+      floatingActionButton:
+          !editor.isEditing && !editor.busy && savedInvoice != null
+          ? InvoiceActionMenu(
+              canRecordPayment:
+                  savedInvoice.type != 'Quotation' &&
+                  savedInvoice.balanceDue > 0,
+              onRecordPayment: () => _recordPayment(savedInvoice),
+              onSharePdf: () => _shareInvoice(
+                savedInvoice,
+                _customerName(customers, savedInvoice.customerCode),
+              ),
+              onPrintPdf: () => _printInvoice(
+                savedInvoice,
+                _customerName(customers, savedInvoice.customerCode),
+              ),
+            )
+          : null,
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       body: SafeArea(
         child: Column(
           children: [

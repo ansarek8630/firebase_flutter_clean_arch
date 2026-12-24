@@ -6,6 +6,7 @@ class SalesLine extends Equatable {
     required this.description,
     required this.unit,
     required this.brand,
+    this.photo,
     required this.qty,
     required this.price,
     required this.cost,
@@ -15,6 +16,7 @@ class SalesLine extends Equatable {
   final String description;
   final String unit;
   final String brand;
+  final String? photo;
   final double qty;
   final double price;
   final double cost;
@@ -28,6 +30,7 @@ class SalesLine extends Equatable {
     description,
     unit,
     brand,
+    photo,
     qty,
     price,
     cost,

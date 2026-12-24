@@ -17,6 +17,7 @@ void main() {
           description: 'Item A',
           unit: 'PCS',
           brand: 'Brand A',
+          photo: 'aXRlbS1waG90bw==',
           qty: 2,
           price: 10,
           cost: 6,
@@ -34,6 +35,7 @@ void main() {
           description: 'Item A',
           unit: 'PCS',
           brand: 'Brand A',
+          photo: 'aXRlbS1waG90bw==',
           qty: 1,
           price: 12,
           cost: 7,
@@ -73,6 +75,9 @@ void main() {
     expect(report.groups.single.grossProfit, 13);
     expect(report.groups.single.items.single.quantity, 3);
     expect(report.groups.single.items.single.sales, 32);
+    expect(report.groups.single.items.single.totalCost, 19);
+    expect(report.groups.single.items.single.grossProfit, 13);
+    expect(report.groups.single.items.single.photo, 'aXRlbS1waG90bw==');
   });
 
   test('dashboard summarizes month-to-date sales and historic cost', () {

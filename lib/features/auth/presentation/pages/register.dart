@@ -86,7 +86,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
               const AppLogo(size: 64),
               const SizedBox(height: 20),
               Text(
-                'VISUAL ACE SMS',
+                'Stack Wave SMS',
                 style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 8),

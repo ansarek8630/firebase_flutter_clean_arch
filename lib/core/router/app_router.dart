@@ -6,15 +6,15 @@ import 'package:firebase_flutter_clean_arch/features/place_holder/presentation/p
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../features/dashboard/presentation/screens/dashboard_screen.dart';
-import '../../features/Shell/presentation/pages/main_shell.dart';
-import '../../features/invoice/presentation/screens/invoice_screen.dart';
-import '../../features/masters/presentation/screens/masters_screen.dart';
+import '../../features/dashboard/presentation/pages/dashboard_page.dart';
+import '../../features/shell/presentation/pages/main_shell.dart';
+import '../../features/invoice/presentation/pages/invoice_page.dart';
+import '../../features/masters/presentation/pages/masters_page.dart';
 import '../../features/profile/domain/entities/profile_entity.dart';
 import '../../features/profile/presentation/pages/edit_profile.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
-import '../../features/report/presentation/screens/report_screen.dart';
-import '../../features/splash/presentation/splash_page.dart';
+import '../../features/report/presentation/pages/report_page.dart';
+import '../../features/splash/presentation/pages/splash_page.dart';
 import 'app_routes.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -97,7 +97,7 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: AppRoutes.dashboard,
-              builder: (_, _) => const DashboardScreen(),
+              builder: (_, _) => const DashboardPage(),
             ),
           ],
         ),
@@ -105,7 +105,7 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: AppRoutes.invoice,
-              builder: (_, _) => const InvoiceScreen(),
+              builder: (_, _) => const InvoicePage(),
             ),
           ],
         ),
@@ -113,7 +113,7 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: AppRoutes.masters,
-              builder: (_, _) => const MastersScreen(),
+              builder: (_, _) => const MastersPage(),
             ),
           ],
         ),
@@ -121,7 +121,7 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: AppRoutes.report,
-              builder: (_, _) => const ReportScreen(),
+              builder: (_, _) => const ReportPage(),
             ),
           ],
         ),

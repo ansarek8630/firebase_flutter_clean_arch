@@ -7,7 +7,7 @@ import 'package:firebase_flutter_clean_arch/features/auth/presentation/providers
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_card.dart';
-import '../../../../core/widgets/error_view.dart';
+import '../../../../core/widgets/app_async_view.dart';
 import '../../../auth/presentation/providers/auth_state.dart';
 import '../providers/profile_providers.dart';
 
@@ -44,12 +44,9 @@ class ProfilePage extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(title: const Text('Profile')),
-      body: profile.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => ErrorView(
-          message: '$e',
-          onRetry: () => ref.invalidate(profileProvider),
-        ),
+      body: AppAsyncView(
+        value: profile,
+        onRetry: () => ref.invalidate(profileProvider),
         data: (user) {
           final name = user.name.isEmpty ? 'No name set' : user.name;
           final email = user.email.isEmpty ? authEmail : user.email;
@@ -151,6 +148,19 @@ class ProfilePage extends ConsumerWidget {
                         const Divider(height: 1, indent: 64),
                         ListTile(
                           leading: const Icon(
+                            Icons.phone_outlined,
+                            color: AppColors.primary,
+                          ),
+                          title: const Text('Mobile number'),
+                          subtitle: Text(
+                            user.mobileNumber.isEmpty
+                                ? 'No mobile number added'
+                                : user.mobileNumber,
+                          ),
+                        ),
+                        const Divider(height: 1, indent: 64),
+                        ListTile(
+                          leading: const Icon(
                             Icons.email_outlined,
                             color: AppColors.primary,
                           ),
@@ -171,7 +181,9 @@ class ProfilePage extends ConsumerWidget {
                         color: AppColors.primary,
                       ),
                       title: const Text('Edit profile'),
-                      subtitle: const Text('Update your name or profile photo'),
+                      subtitle: const Text(
+                        'Update your name, mobile number, or photo',
+                      ),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () =>
                           context.pushNamed(AppRoutes.editProfile, extra: user),

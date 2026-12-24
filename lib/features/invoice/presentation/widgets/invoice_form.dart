@@ -52,6 +52,7 @@ class InvoiceForm extends ConsumerWidget {
             onDateTap: onPickDate,
             onCustomerTap: onPickCustomer,
             onDescriptionChanged: notifier.setDescription,
+            onTaxRateChanged: notifier.setTaxRate,
           ),
           const SizedBox(height: 16),
           InvoiceLinesSection(
@@ -65,7 +66,7 @@ class InvoiceForm extends ConsumerWidget {
             onPriceChanged: notifier.setPrice,
           ),
           const SizedBox(height: 14),
-          InvoiceTotalCard(total: invoice.total),
+          InvoiceTotalCard(invoice: invoice),
         ],
       ),
     );

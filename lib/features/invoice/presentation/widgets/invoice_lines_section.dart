@@ -71,10 +71,9 @@ class _LinesHeader extends StatelessWidget {
       children: [
         Text(
           'Line Items',
-          style: Theme.of(context)
-              .textTheme
-              .titleMedium
-              ?.copyWith(fontWeight: FontWeight.w700),
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
         ),
         FilledButton.icon(
           onPressed: editing ? onAddRow : null,

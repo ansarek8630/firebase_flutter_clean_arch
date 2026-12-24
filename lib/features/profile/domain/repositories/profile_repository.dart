@@ -9,6 +9,7 @@ abstract class ProfileRepository {
   Future<Either<Failure, Unit>> updateProfile(
     String uid, {
     required String name,
+    required String mobileNumber,
     File? image,
   });
 }

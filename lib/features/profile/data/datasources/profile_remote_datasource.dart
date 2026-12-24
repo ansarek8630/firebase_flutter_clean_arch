@@ -8,7 +8,12 @@ import '../models/profile_model.dart';
 
 abstract class ProfileRemoteDataSource {
   Stream<ProfileModel> watchProfile(String uid);
-  Future<void> updateProfile(String uid, {required String name, File? image});
+  Future<void> updateProfile(
+    String uid, {
+    required String name,
+    required String mobileNumber,
+    File? image,
+  });
 }
 
 class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
@@ -33,10 +38,14 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   Future<void> updateProfile(
     String uid, {
     required String name,
+    required String mobileNumber,
     File? image,
   }) async {
     try {
-      final data = <String, dynamic>{'name': name};
+      final data = <String, dynamic>{
+        'name': name,
+        'mobileNumber': mobileNumber,
+      };
       if (image != null) {
         final bytes = await image.readAsBytes();
         if (bytes.length > 200 * 1024) {

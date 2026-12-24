@@ -18,5 +18,11 @@ abstract class InvoiceRepository {
     Invoice? original,
   });
 
+  Future<Either<Failure, Invoice>> recordPayment(
+    Invoice invoice,
+    double amount,
+    String method,
+  );
+
   Future<Either<Failure, Unit>> deleteInvoice(Invoice invoice);
 }

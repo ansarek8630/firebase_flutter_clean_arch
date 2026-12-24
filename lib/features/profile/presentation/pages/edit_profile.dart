@@ -22,17 +22,22 @@ class EditProfilePage extends ConsumerStatefulWidget {
 class _EditProfilePageState extends ConsumerState<EditProfilePage> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
+  late final TextEditingController _mobileNumberController;
   File? _image;
 
   @override
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.profile.name);
+    _mobileNumberController = TextEditingController(
+      text: widget.profile.mobileNumber,
+    );
   }
 
   @override
   void dispose() {
     _nameController.dispose();
+    _mobileNumberController.dispose();
     super.dispose();
   }
 
@@ -102,9 +107,27 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
 
     final success = await ref
         .read(profileNotifierProvider.notifier)
-        .save(name: _nameController.text.trim(), image: _image);
+        .save(
+          name: _nameController.text.trim(),
+          mobileNumber: _mobileNumberController.text.trim(),
+          image: _image,
+        );
 
     if (success && mounted) context.pop();
+  }
+
+  String? _validateMobileNumber(String? value) {
+    final mobileNumber = value?.trim() ?? '';
+    if (mobileNumber.isEmpty) return null;
+    if (!RegExp(r'^\+?[0-9\s()-]+$').hasMatch(mobileNumber)) {
+      return 'Enter a valid mobile number';
+    }
+
+    final digits = mobileNumber.replaceAll(RegExp(r'\D'), '');
+    if (digits.length < 7 || digits.length > 15) {
+      return 'Enter between 7 and 15 digits';
+    }
+    return null;
   }
 
   @override
@@ -227,6 +250,18 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                             validator: (v) =>
                                 Validators.required(v, field: 'Name'),
                             onChanged: (_) => setState(() {}),
+                          ),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: _mobileNumberController,
+                            keyboardType: TextInputType.phone,
+                            textInputAction: TextInputAction.next,
+                            decoration: const InputDecoration(
+                              labelText: 'Mobile number',
+                              hintText: '+971 50 123 4567',
+                              prefixIcon: Icon(Icons.phone_outlined),
+                            ),
+                            validator: _validateMobileNumber,
                           ),
                           const SizedBox(height: 16),
                           TextFormField(

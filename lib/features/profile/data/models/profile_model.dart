@@ -5,6 +5,7 @@ class ProfileModel extends ProfileEntity {
     required super.id,
     required super.name,
     required super.email,
+    super.mobileNumber,
     super.photoBase64,
   });
 
@@ -13,6 +14,8 @@ class ProfileModel extends ProfileEntity {
         id: id,
         name: map['name'] ?? '',
         email: map['email'] ?? '',
+        mobileNumber:
+            (map['mobileNumber'] ?? map['mobile']) as String? ?? '',
         photoBase64: map['photoBase64'] as String?,
       );
 }

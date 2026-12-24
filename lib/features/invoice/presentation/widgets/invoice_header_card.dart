@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/labeled_field.dart';
@@ -13,6 +14,7 @@ class InvoiceHeaderCard extends StatelessWidget {
   final VoidCallback onDateTap;
   final VoidCallback onCustomerTap;
   final ValueChanged<String> onDescriptionChanged;
+  final ValueChanged<String> onTaxRateChanged;
 
   const InvoiceHeaderCard({
     super.key,
@@ -24,6 +26,7 @@ class InvoiceHeaderCard extends StatelessWidget {
     required this.onDateTap,
     required this.onCustomerTap,
     required this.onDescriptionChanged,
+    required this.onTaxRateChanged,
   });
 
   @override
@@ -75,6 +78,13 @@ class InvoiceHeaderCard extends StatelessWidget {
               editing: editing,
               onChanged: onDescriptionChanged,
             ),
+            const SizedBox(height: 12),
+            _TaxRateField(
+              rate: invoice.taxRate,
+              revision: revision,
+              editing: editing,
+              onChanged: onTaxRateChanged,
+            ),
           ],
         ),
       ),
@@ -116,6 +126,34 @@ class _TypeField extends StatelessWidget {
       ),
     );
   }
+}
+
+class _TaxRateField extends StatelessWidget {
+  final double rate;
+  final int revision;
+  final bool editing;
+  final ValueChanged<String> onChanged;
+
+  const _TaxRateField({
+    required this.rate,
+    required this.revision,
+    required this.editing,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) => LabeledField(
+    label: 'VAT Rate (%)',
+    child: TextFormField(
+      key: ValueKey('tax-$revision'),
+      initialValue: rate.toStringAsFixed(2),
+      readOnly: !editing,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
+      onChanged: onChanged,
+      decoration: const InputDecoration(hintText: '5.00'),
+    ),
+  );
 }
 
 class _NumberField extends StatelessWidget {

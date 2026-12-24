@@ -4,26 +4,32 @@ class SalesReportLine extends Equatable {
   const SalesReportLine({
     required this.code,
     required this.description,
+    required this.photo,
     required this.unit,
     required this.quantity,
     required this.sales,
+    required this.totalCost,
     required this.grossProfit,
   });
 
   final String code;
   final String description;
+  final String? photo;
   final String unit;
   final double quantity;
   final double sales;
+  final double totalCost;
   final double grossProfit;
 
   @override
   List<Object?> get props => [
     code,
     description,
+    photo,
     unit,
     quantity,
     sales,
+    totalCost,
     grossProfit,
   ];
 }

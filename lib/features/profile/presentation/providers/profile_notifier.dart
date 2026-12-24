@@ -9,13 +9,21 @@ class ProfileNotifier extends AsyncNotifier<void> {
   @override
   Future<void> build() async {}
 
-  Future<bool> save({required String name, File? image}) async {
+  Future<bool> save({
+    required String name,
+    required String mobileNumber,
+    File? image,
+  }) async {
     final uid = ref.read(authStateProvider).value?.uid;
     if (uid == null) return false;
 
     state = const AsyncLoading();
-    final result =
-        await ref.read(updateProfileProvider)(uid, name: name, image: image);
+    final result = await ref.read(updateProfileProvider)(
+      uid,
+      name: name,
+      mobileNumber: mobileNumber,
+      image: image,
+    );
 
     return result.fold<bool>(
       (failure) {
@@ -30,5 +38,6 @@ class ProfileNotifier extends AsyncNotifier<void> {
   }
 }
 
-final profileNotifierProvider =
-    AsyncNotifierProvider<ProfileNotifier, void>(ProfileNotifier.new);
+final profileNotifierProvider = AsyncNotifierProvider<ProfileNotifier, void>(
+  ProfileNotifier.new,
+);

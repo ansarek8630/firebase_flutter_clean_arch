@@ -61,8 +61,9 @@ class _NavButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final color =
-        enabled ? scheme.primary : scheme.outline.withValues(alpha: 0.5);
+    final color = enabled
+        ? scheme.primary
+        : scheme.outline.withValues(alpha: 0.5);
 
     return InkWell(
       onTap: enabled ? onTap : null,

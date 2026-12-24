@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/app_async_view.dart';
 import '../../domain/dashboard.dart';
 import '../controllers/dashboard_providers.dart';
 import '../../../sales/presentation/providers/sales_providers.dart';
@@ -23,70 +24,61 @@ const _small = TextStyle(fontSize: 11, color: AppColors.muted);
 String _money(double v) =>
     '${v < 0 ? '-' : ''}AED ${v.abs().round().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',')}';
 
-class DashboardScreen extends ConsumerWidget {
-  const DashboardScreen({super.key});
+class DashboardPage extends ConsumerWidget {
+  const DashboardPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       backgroundColor: AppColors.bg,
       body: SafeArea(
-        child: ref
-            .watch(dashboardProvider)
-            .when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(
-                child: TextButton(
-                  onPressed: () => ref.invalidate(salesInvoicesProvider),
-                  child: Text(
-                    'Could not load the dashboard. Tap to retry.\n$e',
-                  ),
-                ),
+        child: AppAsyncView(
+          value: ref.watch(dashboardProvider),
+          onRetry: () => ref.invalidate(salesInvoicesProvider),
+          data: (s) => ListView(
+            padding: const EdgeInsets.all(24),
+            children: [
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final salesCard = _kpi(
+                    'Total sales',
+                    _money(s.sales),
+                    s.growth == null
+                        ? 'Month to date'
+                        : '${s.growth! >= 0 ? '+' : ''}${s.growth!.toStringAsFixed(1)}% MTD',
+                  );
+                  final profitCard = _kpi(
+                    'Gross profit',
+                    _money(s.profit),
+                    '${s.margin.toStringAsFixed(1)}% margin',
+                  );
+                  if (constraints.maxWidth < 420) {
+                    return Column(
+                      children: [
+                        salesCard,
+                        const SizedBox(height: 12),
+                        profitCard,
+                      ],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      Expanded(child: salesCard),
+                      const SizedBox(width: 12),
+                      Expanded(child: profitCard),
+                    ],
+                  );
+                },
               ),
-              data: (s) => ListView(
-                padding: const EdgeInsets.all(24),
-                children: [
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final salesCard = _kpi(
-                        'Total sales',
-                        _money(s.sales),
-                        s.growth == null
-                            ? 'Month to date'
-                            : '${s.growth! >= 0 ? '+' : ''}${s.growth!.toStringAsFixed(1)}% MTD',
-                      );
-                      final profitCard = _kpi(
-                        'Gross profit',
-                        _money(s.profit),
-                        '${s.margin.toStringAsFixed(1)}% margin',
-                      );
-                      if (constraints.maxWidth < 420) {
-                        return Column(
-                          children: [
-                            salesCard,
-                            const SizedBox(height: 12),
-                            profitCard,
-                          ],
-                        );
-                      }
-                      return Row(
-                        children: [
-                          Expanded(child: salesCard),
-                          const SizedBox(width: 12),
-                          Expanded(child: profitCard),
-                        ],
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  _topItem(s.topItem),
-                  const SizedBox(height: 16),
-                  _trends(s.weeks),
-                  const SizedBox(height: 16),
-                  _categories(context, s.categories),
-                ],
-              ),
-            ),
+              const SizedBox(height: 16),
+              _topItem(s.topItem),
+              const SizedBox(height: 16),
+              _trends(s.weeks),
+              const SizedBox(height: 16),
+              _categories(context, s.categories),
+            ],
+          ),
+        ),
       ),
     );
   }

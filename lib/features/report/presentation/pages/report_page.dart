@@ -1,20 +1,23 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/app_async_view.dart';
 import '../../../sales/presentation/providers/sales_providers.dart';
 import '../../domain/entities/sales_report.dart';
 import '../../domain/usecases/generate_sales_report.dart';
 
-class ReportScreen extends ConsumerStatefulWidget {
-  const ReportScreen({super.key});
+class ReportPage extends ConsumerStatefulWidget {
+  const ReportPage({super.key});
 
   @override
-  ConsumerState<ReportScreen> createState() => _ReportPageState();
+  ConsumerState<ReportPage> createState() => _ReportPageState();
 }
 
-class _ReportPageState extends ConsumerState<ReportScreen> {
+class _ReportPageState extends ConsumerState<ReportPage> {
   String _groupBy = 'Customer';
   String _period = 'mtd';
   String _searchQuery = '';
@@ -233,14 +236,9 @@ class _ReportPageState extends ConsumerState<ReportScreen> {
             ),
 
             Expanded(
-              child: report.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (error, _) => Center(
-                  child: TextButton(
-                    onPressed: () => ref.invalidate(salesInvoicesProvider),
-                    child: Text('Could not load report. Tap to retry.\n$error'),
-                  ),
-                ),
+              child: AppAsyncView(
+                value: report,
+                onRetry: () => ref.invalidate(salesInvoicesProvider),
                 data: (_) => filteredGroups.isEmpty
                     ? const Center(
                         child: Text(
@@ -322,13 +320,27 @@ class _ReportPageState extends ConsumerState<ReportScreen> {
   }
 }
 
-class _GroupCard extends StatelessWidget {
+class _GroupCard extends StatefulWidget {
   final SalesReportGroup group;
 
   const _GroupCard({required this.group});
 
   @override
+  State<_GroupCard> createState() => _GroupCardState();
+}
+
+class _GroupCardState extends State<_GroupCard> {
+  final _horizontalController = ScrollController();
+
+  @override
+  void dispose() {
+    _horizontalController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final group = widget.group;
     return Column(
       children: [
         Container(
@@ -372,143 +384,126 @@ class _GroupCard extends StatelessWidget {
 
         AppCard(
           padding: 0,
-          child: Column(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 9,
-                ),
-                decoration: const BoxDecoration(
-                  color: Color(0xFFEFF4F2),
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
-                ),
-                child: Row(
-                  children: const [
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        'Photo',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.muted,
-                        ),
-                      ),
+          child: Scrollbar(
+            controller: _horizontalController,
+            thumbVisibility: true,
+            notificationPredicate: (notification) =>
+                notification.metrics.axis == Axis.horizontal,
+            child: SingleChildScrollView(
+              controller: _horizontalController,
+              scrollDirection: Axis.horizontal,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 1100),
+                child: DataTable(
+                  headingRowColor: const WidgetStatePropertyAll(
+                    Color(0xFFEFF4F2),
+                  ),
+                  columns: const [
+                    DataColumn(label: Text('Item Code')),
+                    DataColumn(label: Text('Description')),
+                    DataColumn(label: Text('Photo (Thumbnail)')),
+                    DataColumn(label: Text('Unit')),
+                    DataColumn(label: Text('Qty'), numeric: true),
+                    DataColumn(label: Text('Sale Amount'), numeric: true),
+                    DataColumn(label: Text('Cost'), numeric: true),
+                    DataColumn(
+                      label: Text('Gross Profit\n(Sale Amount - Total Cost)'),
+                      numeric: true,
                     ),
-                    Expanded(
-                      flex: 3,
-                      child: Text(
-                        'Item Code',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.muted,
-                        ),
+                  ],
+                  rows: [
+                    for (final item in group.items)
+                      DataRow(
+                        cells: [
+                          DataCell(
+                            Text(
+                              item.code,
+                              style: AppTheme.mono(11.5, FontWeight.w700),
+                            ),
+                          ),
+                          DataCell(
+                            SizedBox(
+                              width: 160,
+                              child: Text(
+                                item.description,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                          DataCell(_ReportThumbnail(photo: item.photo)),
+                          DataCell(Text(item.unit)),
+                          DataCell(Text(_quantity(item.quantity))),
+                          DataCell(Text(_money(item.sales))),
+                          DataCell(Text(_money(item.totalCost))),
+                          DataCell(
+                            Text(
+                              _money(item.sales - item.totalCost),
+                              style: const TextStyle(
+                                color: AppColors.profit,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                    Expanded(
-                      flex: 5,
-                      child: Text(
-                        'Description',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.muted,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        'Unit',
-                        textAlign: TextAlign.right,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.muted,
-                        ),
-                      ),
-                    ),
                   ],
                 ),
               ),
-
-              ...List.generate(group.items.length, (index) {
-                final item = group.items[index];
-                return Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      top: BorderSide(
-                        color: index == 0
-                            ? Colors.transparent
-                            : AppColors.border,
-                      ),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        flex: 2,
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Container(
-                            width: 30,
-                            height: 30,
-                            decoration: BoxDecoration(
-                              color: AppColors.bg,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: AppColors.border),
-                            ),
-                            child: Icon(
-                              Icons.inventory_2_outlined,
-                              size: 16,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 3,
-                        child: Text(
-                          item.code,
-                          style: AppTheme.mono(11.5, FontWeight.w700),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 5,
-                        child: Text(
-                          item.description,
-                          style: const TextStyle(fontSize: 12),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          item.unit,
-                          textAlign: TextAlign.right,
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.muted,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }),
-            ],
+            ),
           ),
         ),
       ],
     );
   }
+}
+
+String _money(double value) => 'AED ${value.toStringAsFixed(2)}';
+
+String _quantity(double value) => value.toStringAsFixed(value % 1 == 0 ? 0 : 2);
+
+class _ReportThumbnail extends StatelessWidget {
+  const _ReportThumbnail({required this.photo});
+
+  final String? photo;
+
+  @override
+  Widget build(BuildContext context) {
+    final encodedPhoto = photo;
+    if (encodedPhoto == null || encodedPhoto.isEmpty) {
+      return _placeholder();
+    }
+
+    try {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(6),
+        child: Image.memory(
+          base64Decode(encodedPhoto),
+          width: 40,
+          height: 40,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => _placeholder(),
+        ),
+      );
+    } on FormatException {
+      return _placeholder();
+    }
+  }
+
+  Widget _placeholder() => Container(
+    width: 40,
+    height: 40,
+    decoration: BoxDecoration(
+      color: AppColors.bg,
+      borderRadius: BorderRadius.circular(6),
+      border: Border.all(color: AppColors.border),
+    ),
+    child: const Icon(
+      Icons.inventory_2_outlined,
+      size: 18,
+      color: AppColors.primary,
+    ),
+  );
 }
 
 class _ReportPeriod {

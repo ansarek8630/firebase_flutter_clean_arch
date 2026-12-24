@@ -47,6 +47,7 @@ class _GroupBuilder {
     _lines.putIfAbsent(line.itemCode, () => _LineBuilder(line))
       ..quantity += line.qty
       ..sales += line.revenue
+      ..totalCost += line.qty * line.cost
       ..grossProfit += line.profit;
   }
 
@@ -66,21 +67,26 @@ class _LineBuilder {
   _LineBuilder(SalesLine line)
     : code = line.itemCode,
       description = line.description,
+      photo = line.photo,
       unit = line.unit;
 
   final String code;
   final String description;
+  final String? photo;
   final String unit;
   double quantity = 0;
   double sales = 0;
+  double totalCost = 0;
   double grossProfit = 0;
 
   SalesReportLine build() => SalesReportLine(
     code: code,
     description: description,
+    photo: photo,
     unit: unit,
     quantity: quantity,
     sales: sales,
+    totalCost: totalCost,
     grossProfit: grossProfit,
   );
 }

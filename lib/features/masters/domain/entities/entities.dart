@@ -12,12 +12,17 @@ class Item implements Master {
     this.brand = '',
     this.supplier = '',
     this.photo,
+    this.stockTracked = false,
+    this.stockOnHand = 0,
+    this.reorderLevel = 0,
   });
 
   @override
   final String code;
   final String description, unit, brand, supplier;
   final double cost, price;
+  final bool stockTracked;
+  final double stockOnHand, reorderLevel;
   final String? photo;
 }
 

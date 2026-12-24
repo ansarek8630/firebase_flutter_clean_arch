@@ -55,17 +55,19 @@ class _SearchPickerSheetState<T> extends State<_SearchPickerSheet<T>> {
     final filtered = q.isEmpty
         ? widget.items
         : widget.items
-            .where(
-              (i) => '${widget.primary(i)} ${widget.secondary(i)}'
-                  .toLowerCase()
-                  .contains(q),
-            )
-            .toList();
+              .where(
+                (i) => '${widget.primary(i)} ${widget.secondary(i)}'
+                    .toLowerCase()
+                    .contains(q),
+              )
+              .toList();
 
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: SizedBox(
-        height: MediaQuery.of(context).size.height * 0.75, 
+        height: MediaQuery.of(context).size.height * 0.75,
         child: Column(
           children: [
             Padding(

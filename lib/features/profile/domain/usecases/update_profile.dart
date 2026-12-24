@@ -12,7 +12,12 @@ class UpdateProfile {
   Future<Either<Failure, Unit>> call(
     String uid, {
     required String name,
+    required String mobileNumber,
     File? image,
-  }) =>
-      repository.updateProfile(uid, name: name, image: image);
+  }) => repository.updateProfile(
+    uid,
+    name: name,
+    mobileNumber: mobileNumber,
+    image: image,
+  );
 }

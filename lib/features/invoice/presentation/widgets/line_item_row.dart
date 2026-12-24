@@ -4,8 +4,6 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/invoice.dart';
 
-
-
 class LineItemRow extends StatelessWidget {
   final InvoiceLine line;
   final int revision;
@@ -62,7 +60,11 @@ class LineItemRow extends StatelessWidget {
                           )
                         : Row(
                             children: [
-                              Icon(Icons.search, size: 18, color: scheme.primary),
+                              Icon(
+                                Icons.search,
+                                size: 18,
+                                color: scheme.primary,
+                              ),
                               const SizedBox(width: 6),
                               Text(
                                 'Select item',
@@ -104,7 +106,9 @@ class LineItemRow extends StatelessWidget {
               SizedBox(
                 width: 104,
                 child: _NumberField(
-                  fieldKey: ValueKey('price-$revision-${line.id}-${line.itemCode}'),
+                  fieldKey: ValueKey(
+                    'price-$revision-${line.id}-${line.itemCode}',
+                  ),
                   label: 'Price',
                   initial: line.price.toStringAsFixed(2),
                   editing: editing,
@@ -126,10 +130,7 @@ class LineItemRow extends StatelessWidget {
                       ),
                       FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: Text(
-                          money(line.amount),
-                          style: AppTheme.mono(),
-                        ),
+                        child: Text(money(line.amount), style: AppTheme.mono()),
                       ),
                     ],
                   ),

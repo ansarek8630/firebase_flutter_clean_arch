@@ -23,14 +23,26 @@ class _ItemMasterTabState extends ConsumerState<ItemMasterTab> with MasterForm {
       _desc = TextEditingController(),
       _cost = TextEditingController(),
       _price = TextEditingController(),
+      _stock = TextEditingController(),
+      _reorder = TextEditingController(),
       _brand = TextEditingController(),
       _supplier = TextEditingController();
   String _unit = 'PCS';
   String? _photo;
+  bool _stockTracked = false;
 
   @override
   void dispose() {
-    for (final c in [_code, _desc, _cost, _price, _brand, _supplier]) {
+    for (final c in [
+      _code,
+      _desc,
+      _cost,
+      _price,
+      _stock,
+      _reorder,
+      _brand,
+      _supplier,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -44,6 +56,9 @@ class _ItemMasterTabState extends ConsumerState<ItemMasterTab> with MasterForm {
       _desc.text = i?.description ?? '';
       _cost.text = i?.cost.toStringAsFixed(2) ?? '';
       _price.text = i?.price.toStringAsFixed(2) ?? '';
+      _stock.text = i?.stockOnHand.toString() ?? '0';
+      _reorder.text = i?.reorderLevel.toString() ?? '0';
+      _stockTracked = i?.stockTracked ?? false;
       _brand.text = i?.brand ?? '';
       _supplier.text = i?.supplier ?? '';
       _unit = i?.unit ?? 'PCS';
@@ -76,6 +91,9 @@ class _ItemMasterTabState extends ConsumerState<ItemMasterTab> with MasterForm {
       brand: _brand.text.trim(),
       supplier: _supplier.text.trim(),
       photo: _photo,
+      stockTracked: _stockTracked,
+      stockOnHand: double.tryParse(_stock.text.trim()) ?? 0,
+      reorderLevel: double.tryParse(_reorder.text.trim()) ?? 0,
     );
     run(
       () => ref.read(saveItemProvider)(item, isNew: editingCode == null),
@@ -185,6 +203,28 @@ class _ItemMasterTabState extends ConsumerState<ItemMasterTab> with MasterForm {
                       number: true,
                     ),
                   ),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Track inventory for this item'),
+                    value: _stockTracked,
+                    onChanged: (value) =>
+                        setState(() => _stockTracked = value ?? false),
+                  ),
+                  if (_stockTracked)
+                    Pair(
+                      _field(
+                        'Stock on hand',
+                        _stock,
+                        check: validAmount,
+                        number: true,
+                      ),
+                      _field(
+                        'Low-stock alert at',
+                        _reorder,
+                        check: validAmount,
+                        number: true,
+                      ),
+                    ),
                   Pair(_field('Brand', _brand), _field('Supplier', _supplier)),
                   FormActions(
                     busy: busy,
@@ -227,7 +267,8 @@ class _ItemMasterTabState extends ConsumerState<ItemMasterTab> with MasterForm {
                           ],
                         ),
                         subtitle: Text(
-                          '${i.code}, ${i.unit}, cost AED ${i.cost.toStringAsFixed(2)}',
+                          '${i.code}, ${i.unit}, cost AED ${i.cost.toStringAsFixed(2)}'
+                          '${i.stockTracked ? ' · Stock ${i.stockOnHand.toStringAsFixed(0)}${i.stockOnHand <= i.reorderLevel ? ' · LOW STOCK' : ''}' : ''}',
                         ),
                         trailing: Text('AED ${i.price.toStringAsFixed(2)}'),
                         onTap: busy
